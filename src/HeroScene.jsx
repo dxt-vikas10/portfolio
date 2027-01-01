@@ -28,7 +28,7 @@ void main() {
   float flow = sin(vPos.x*5.0 + vPos.y*4.0 + sin(vPos.z*7.0 + uTime))
              * sin(vPos.y*6.0 - uTime*1.2 + vPos.z*4.0);
   float mixVal = smoothstep(-1.0, 1.0, flow + .35*sin(vPos.x*3.0+uTime*.5));
-  vec3 col = mix(vec3(.08,.36,1.0), vec3(.67,.12,1.0), mixVal);
+  vec3 col = mix(vec3(.12,.43,.92), vec3(.44,.29,.95), mixVal);
   float light = .35 + .65*max(dot(normalize(vNormal),normalize(vec3(-.6,.8,1.0))),0.0);
   col *= light + .55*fresnel + .20*pow(abs(flow), 5.0);
   col += vec3(.36,.48,1.0)*fresnel*(.6+uPower*.3);
@@ -92,8 +92,8 @@ function mountCanvasScene(el, power, reduced) {
       const mix=.5+.5*Math.sin((a.x/w)*12+(a.y/h)*8+t*.8);
       const rim=Math.pow(1-Math.abs((a.n+b.n+c.n)/3),2);
       const l=.30+.68*light+.22*rim;
-      const color='rgb('+Math.min(255,Math.round((55+110*mix)*l+35*rim))+','+
-        Math.min(255,Math.round((110-55*mix)*l+42*rim))+','+
+      const color='rgb('+Math.min(255,Math.round((55+65*mix)*l+35*rim))+','+
+        Math.min(255,Math.round((110-20*mix)*l+42*rim))+','+
         Math.min(255,Math.round(255*l+35*rim))+')';
       ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineWidth=.7;
       ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y);

@@ -54,7 +54,7 @@ export default function CinematicAtmosphere() {
         image.data[i]=125+Math.round(n*75);
         image.data[i+1]=21+Math.round(n*25);
         image.data[i+2]=18+Math.round(n*18);
-        image.data[i+3]=Math.round(density*120);
+        image.data[i+3]=Math.round(density*85);
       }
       sc.putImageData(image,0,0);
       ctx.clearRect(0,0,w,h);
@@ -67,8 +67,8 @@ export default function CinematicAtmosphere() {
         const edge=Math.max(0,1-Math.min(x/w,1-x/w)*5);
         if(edge<=0) continue;
         const alpha=edge*(.35+.25*Math.sin(t*2+e.p));
-        ctx.fillStyle='rgba(255,96,42,'+alpha+')';
-        ctx.shadowColor='#ff421c'; ctx.shadowBlur=7;
+        ctx.fillStyle='rgba(242,123,99,'+alpha+')';
+        ctx.shadowColor='#f27b63'; ctx.shadowBlur=7;
         ctx.beginPath();ctx.arc(x,y,e.r,0,Math.PI*2);ctx.fill();
       }
       ctx.shadowBlur=0; ctx.globalCompositeOperation='source-over';
