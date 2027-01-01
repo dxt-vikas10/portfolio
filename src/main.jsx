@@ -11,6 +11,7 @@ import EnergyIntro from './EnergyIntro';
 import HeroScene from './HeroScene';
 import ProjectDemo from './ProjectDemo';
 import PortfolioChat from './PortfolioChat';
+import CinematicAtmosphere from './CinematicAtmosphere';
 import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
 import './style.css';
@@ -159,6 +160,7 @@ function App() {
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
   return <div className={expandedDomain ? "app domain-active" : "app"} ref={root}>
+    <CinematicAtmosphere/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <motion.div className="viewport-frame" aria-hidden="true"
       initial={false} animate={{ opacity: reduce ? 0.45 : 0.65 + progress * 0.25 }}

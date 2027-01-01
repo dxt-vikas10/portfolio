@@ -387,3 +387,20 @@ footer { gap: 12px; flex-wrap: wrap; }
 .chat-suggestions button { font-size:11px; padding:5px 8px; }
 .chat-panel input { min-width:0; width:100%; }
 .chat-panel small { color:#a1a1b8; font-size:10px; }
+
+/* Ambient cinematic light at the edges of the viewport. */
+.cinematic-atmosphere { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; opacity:.7; }
+@media (max-width:680px) { .cinematic-atmosphere { opacity:.45; } }
+
+/* ~DXT DOMAIN opening title */
+.energy-intro::before { content:''; position:absolute; inset:-8%; z-index:1; pointer-events:none;
+  background:radial-gradient(ellipse at 16% 77%,#a821263d,transparent 52%),
+    radial-gradient(ellipse at 83% 22%,#e54a242c,transparent 48%),
+    radial-gradient(ellipse at center,transparent 36%,#10050ed9 100%);
+  animation:domain-vignette 7s ease-in-out both; }
+.energy-intro .intro-overlay { color:#ffede6; text-shadow:0 0 20px #ec422b99,0 0 54px #a5212688; }
+.energy-intro .intro-overlay strong { font-size:clamp(38px,7vw,105px); letter-spacing:-.075em; white-space:nowrap; }
+.energy-intro .intro-overlay strong span { color:#ff604c; }
+.energy-intro .intro-overlay small { color:#ffc0a6; }
+@keyframes domain-vignette { 0% {opacity:0;transform:scale(1.1)} 35% {opacity:1} 80% {opacity:1} 100% {opacity:0;transform:scale(1)} }
+@media(prefers-reduced-motion:reduce) { .energy-intro::before { animation:none; } }
