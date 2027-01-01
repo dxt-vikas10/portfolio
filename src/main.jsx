@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -66,7 +66,8 @@ function App() {
   const [tab, setTab] = useState('Featured');
   const [repos, setRepos] = useState([]);
   const [feed, setFeed] = useState('Loading');
-  const [progress, setProgress] = useState(0);
+  const { scrollYProgress } = useScroll();
+  const frameOpacity = useTransform(scrollYProgress, [0, 1], [.65, .90]);
   const [menu, setMenu] = useState(false);
   const [expandedDomain, setExpandedDomain] = useState(false);
   useEffect(() => {
@@ -133,9 +134,7 @@ function App() {
         onEnter: () => setActive(s.id), onEnterBack: () => setActive(s.id)
       }));
     }, root);
-    const onScroll = () => setProgress(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { context.revert(); gsap.ticker.remove(tick); lenis?.destroy(); window.removeEventListener('scroll', onScroll); };
+    return () => { context.revert(); gsap.ticker.remove(tick); lenis?.destroy(); };
   }, [reduce]);
   useEffect(() => {
     if (reduce) return;
@@ -170,11 +169,10 @@ function App() {
     <CinematicAtmosphere/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <motion.div className="viewport-frame" aria-hidden="true"
-      initial={false} animate={{ opacity: reduce ? 0.45 : 0.65 + progress * 0.25 }}
-      transition={{ duration: 0.45 }}>
+      initial={false} style={{ opacity: reduce ? 0.45 : frameOpacity }}>
       <i/><i/><i/><i/>
     </motion.div>
-    <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
+    <motion.div className="reading-progress" style={{ scaleX: scrollYProgress }} />
     <EnergyIntro/>
     <header className="site-header">
       <a className="identity" href="#top" onClick={e => { e.preventDefault(); go('top'); }} aria-label="Vikas Dixit, home">

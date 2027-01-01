@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createFrameLoop } from './frameLoop';
 
 // Original procedural smoke and embers, rendered at low resolution for a soft glow.
 export default function CinematicAtmosphere() {
@@ -6,10 +7,12 @@ export default function CinematicAtmosphere() {
   useEffect(()=>{
     const canvas=ref.current, ctx=canvas.getContext('2d');
     if(!ctx) return;
-    const smoke=document.createElement('canvas'), sw=192, sh=108;
+    const mobile=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+    const smoke=document.createElement('canvas'), sw=mobile?80:144, sh=mobile?45:81;
     smoke.width=sw; smoke.height=sh;
     const sc=smoke.getContext('2d'), image=sc.createImageData(sw,sh);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    if(reduced.matches || navigator.connection?.saveData) return;
     let seed=73;
     const random=()=>{seed=(seed*16807)%2147483647; return (seed-1)/2147483646;};
     const size=64, noise=Float32Array.from({length:size*size},random);
@@ -31,8 +34,7 @@ export default function CinematicAtmosphere() {
     addEventListener('resize',resize); addEventListener('pointermove',move,{passive:true});
     addEventListener('scroll',onScroll,{passive:true});
     function draw(ms){
-      frame=requestAnimationFrame(draw);
-      if(document.hidden || ms-last<75) return;
+      if(document.hidden || ms-last<(mobile?125:85)) return;
       const dt=Math.min(100,ms-last); last=ms;
       if(!reduced.matches) t+=dt*.001;
       px+=(tx-px)*.08; py+=(ty-py)*.08;
@@ -73,8 +75,8 @@ export default function CinematicAtmosphere() {
       }
       ctx.shadowBlur=0; ctx.globalCompositeOperation='source-over';
     }
-    frame=requestAnimationFrame(draw);
-    return ()=>{cancelAnimationFrame(frame); removeEventListener('resize',resize);
+    const loop=createFrameLoop(draw);
+    return ()=>{loop.dispose(); removeEventListener('resize',resize);
       removeEventListener('pointermove',move);removeEventListener('scroll',onScroll);};
   },[]);
   return <canvas className="cinematic-atmosphere" ref={ref} aria-hidden="true"/>;

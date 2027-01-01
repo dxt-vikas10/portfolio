@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createFrameLoop } from './frameLoop';
 
 // A lightweight screen-space pixel trail. Each particle is a square.
 export default function PixelCursor({ enabled }) {
@@ -6,6 +7,7 @@ export default function PixelCursor({ enabled }) {
   useEffect(() => {
     const el = canvas.current;
     const ctx = el.getContext('2d');
+    if (!ctx || !enabled) return;
     const fine = matchMedia('(pointer: fine) and (hover: hover)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, x = 0, y = 0, lastX = 0, lastY = 0, visible = false, particles = [], tick = 0;
@@ -17,7 +19,7 @@ export default function PixelCursor({ enabled }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     const hide = () => {
-      visible = false; particles = []; ctx.clearRect(0, 0, innerWidth, innerHeight);
+      visible = false; loop.setActive(false); particles = []; ctx.clearRect(0, 0, innerWidth, innerHeight);
       document.documentElement.classList.remove('pixel-pointer');
     };
     const spawn = (px, py, count, burst = false) => {
@@ -33,7 +35,7 @@ export default function PixelCursor({ enabled }) {
     const move = e => {
       if (!allowed() || e.pointerType === 'touch' || e.target.closest('input, textarea, [contenteditable], select')) { hide(); return; }
       x = e.clientX; y = e.clientY;
-      if (!visible) { lastX = x; lastY = y; visible = true; }
+      if (!visible) { lastX = x; lastY = y; visible = true; tick = 0; loop.setActive(true); }
       document.documentElement.classList.add('pixel-pointer');
       const distance = Math.hypot(x - lastX, y - lastY);
       const steps = Math.min(18, Math.max(1, Math.ceil(distance / 3)));
@@ -43,7 +45,6 @@ export default function PixelCursor({ enabled }) {
     };
     const click = e => { if (allowed() && visible) spawn(e.clientX, e.clientY, 36, true); };
     const draw = ms => {
-      frame = requestAnimationFrame(draw);
       if (!visible) return;
       const dt = Math.min(2, Math.max(.5, (ms - (tick || ms - 16)) / 16.7)); tick = ms;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
@@ -61,13 +62,14 @@ export default function PixelCursor({ enabled }) {
       }
     };
     const change = () => { if (!allowed()) hide(); };
-    resize(); frame = requestAnimationFrame(draw);
+    const loop = createFrameLoop(draw); loop.setActive(false);
+    resize();
     window.addEventListener('resize', resize); window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerdown', click); window.addEventListener('blur', hide);
     document.documentElement.addEventListener('pointerleave', hide);
     fine.addEventListener('change', change); reduced.addEventListener('change', change);
     return () => {
-      cancelAnimationFrame(frame); hide(); window.removeEventListener('resize', resize);
+      hide(); loop.dispose(); window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', click);
       window.removeEventListener('blur', hide); document.documentElement.removeEventListener('pointerleave', hide);
       fine.removeEventListener('change', change); reduced.removeEventListener('change', change);

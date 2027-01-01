@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { createFrameLoop } from './frameLoop';
 
 const vertex = `
 uniform float uTime;
@@ -57,11 +58,10 @@ function mountCanvasScene(el, power, reduced) {
     ctx.setTransform(d,0,0,d,0,0);
   };
   const ro=new ResizeObserver(resize); ro.observe(el); resize();
-  const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;}); io.observe(el);
+  const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting; loop.setActive(visible);}); io.observe(el);
   const move=e=>{px=(e.clientX/innerWidth-.5)*.55; py=(e.clientY/innerHeight-.5)*.4;};
   window.addEventListener('pointermove',move,{passive:true});
   const draw=ms=>{
-    frame=requestAnimationFrame(draw);
     if (!visible || document.hidden || ms-last<40) return;
     last=ms;
     const t=reduced.matches?0:ms*.001;
@@ -105,8 +105,8 @@ function mountCanvasScene(el, power, reduced) {
       ctx.fillRect(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r*.76,1.5,1.5);
     }
   };
-  frame=requestAnimationFrame(draw);
-  return ()=>{cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+  const loop=createFrameLoop(draw);
+  return ()=>{loop.dispose(); ro.disconnect(); io.disconnect();
     window.removeEventListener('pointermove',move); geometry.dispose(); canvas.remove();};
 }
 
@@ -119,11 +119,11 @@ export default function HeroScene({ expanded = false }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'high-performance'});
+      renderer = new THREE.WebGLRenderer({alpha:true, antialias:innerWidth >= 700, powerPreference:'default'});
     } catch {
       return mountCanvasScene(el, power, reduced);
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.25 : 1.5));
     renderer.setClearColor(0x000000, 0);
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -158,12 +158,11 @@ export default function HeroScene({ expanded = false }) {
     };
     const ro=new ResizeObserver(resize); ro.observe(el); resize();
     let visible=true, frame=0, px=0, py=0, rx=0, ry=0, intensity=0, last=0;
-    const io=new IntersectionObserver(([entry]) => { visible=entry.isIntersecting; });
+    const io=new IntersectionObserver(([entry]) => { visible=entry.isIntersecting; loop.setActive(visible); });
     io.observe(el);
     const move=e => { px=(e.clientX/innerWidth-.5)*.55; py=(e.clientY/innerHeight-.5)*.4; };
     window.addEventListener('pointermove',move,{passive:true});
     const draw=ms => {
-      frame=requestAnimationFrame(draw);
       if (!visible || document.hidden || ms-last<30) return;
       last=ms;
       const t=reduced.matches ? 0 : ms*.001;
@@ -178,9 +177,9 @@ export default function HeroScene({ expanded = false }) {
       particlesMat.opacity=.55+intensity*.35;
       renderer.render(scene,camera);
     };
-    frame=requestAnimationFrame(draw);
+    const loop=createFrameLoop(draw);
     return () => {
-      cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+      loop.dispose(); ro.disconnect(); io.disconnect();
       window.removeEventListener('pointermove',move);
       geo.dispose(); mat.dispose(); particleGeo.dispose(); particlesMat.dispose();
       renderer.dispose(); renderer.domElement.remove();
