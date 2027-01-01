@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import fallback from './hero-fallback.svg';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
@@ -15,6 +16,7 @@ export default function HeroScene() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x10110f, 0);
+    el.classList.add('webgl');
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
@@ -97,5 +99,5 @@ export default function HeroScene() {
       geometry.dispose(); material.dispose(); renderer.dispose(); renderer.domElement.remove();
     };
   }, []);
-  return <div className="scene" ref={host} aria-hidden="true"><div className="scene-fallback" /></div>;
+  return <div className="scene" ref={host} aria-hidden="true"><img className="scene-illustration" src={fallback} alt="" /></div>;
 }
