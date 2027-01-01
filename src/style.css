@@ -428,3 +428,6 @@ EOF
   --line:#2c3b53; --muted:#a9b6ce; --accent:#b3a5ff; --cyan:#76c8f4; --ember:#f27b63;
   color:#eef2fa; background:var(--bg);
 }
+/* Keep the optional Rive sample within the portfolio palette. */
+.rive-canvas { overflow:hidden; border-radius:12px; margin:12px 0; background:#141e30; }
+.rive-canvas canvas { filter:grayscale(1) sepia(.35) hue-rotate(190deg) saturate(.9); }
