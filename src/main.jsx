@@ -9,6 +9,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import HeroScene from './HeroScene';
 import PuzzleCursor from './PuzzleCursor';
+import EnergyIntro from './EnergyIntro';
 import { profile } from './profile';
 import './style.css';
 
@@ -61,12 +62,12 @@ function App() {
   const [menu, setMenu] = useState(false);
   const [paused, setPaused] = useState(false);
   const [cursorEnabled, setCursorEnabled] = useState(() => {
-    try { return localStorage.getItem('puzzle-cursor') !== 'off'; } catch { return true; }
+    try { return localStorage.getItem('pixel-cursor') !== 'off'; } catch { return true; }
   });
   const [projectQuery, setProjectQuery] = useState('');
   const [expanded, setExpanded] = useState(null);
   useEffect(() => {
-    try { localStorage.setItem('puzzle-cursor', cursorEnabled ? 'on' : 'off'); } catch {}
+    try { localStorage.setItem('pixel-cursor', cursorEnabled ? 'on' : 'off'); } catch {}
   }, [cursorEnabled]);
   useEffect(() => {
     const controller = new AbortController();
@@ -120,6 +121,18 @@ function App() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { context.revert(); gsap.ticker.remove(tick); lenis?.destroy(); window.removeEventListener('scroll', onScroll); };
   }, [reduce]);
+  useEffect(() => {
+    if (reduce) return;
+    const move = e => {
+      const card = e.target.closest('.project-card, .about-panel, .contact-panel');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--light-x', (e.clientX - rect.left) + 'px');
+      card.style.setProperty('--light-y', (e.clientY - rect.top) + 'px');
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => window.removeEventListener('pointermove', move);
+  }, [reduce]);
   const go = id => {
     setPalette(false); setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
@@ -136,6 +149,7 @@ function App() {
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
   return <div className="app" ref={root}>
+    <EnergyIntro/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
     <header className="site-header">
@@ -216,7 +230,7 @@ function App() {
         <div className="contact-panel reveal"><div className="eyebrow"><span className="section-index">04</span> CONTACT</div><h2>Let’s connect<span className="accent">.</span></h2><p>Find me on GitHub and LinkedIn.</p><div className="hero-actions"><a className="button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal"/></a><a className="button-secondary" href={'https://github.com/' + profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="diagonal"/></a></div></div>
       </section>
     </main>
-    <footer><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Puzzle cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
+    <footer><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => window.dispatchEvent(new Event('replay-energy-intro'))}>Replay intro ▶</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
     <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
       <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
         <input ref={search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sections…" onKeyDown={e => { if (e.key === 'Enter' && matches[0]) matches[0].run(); }}/>

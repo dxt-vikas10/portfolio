@@ -1,60 +1,77 @@
 import React, { useEffect, useRef } from 'react';
 
-// Matching edges share the same curve when the pieces meet.
-export default function PuzzleCursor({ enabled }) {
-  const cursor = useRef(null);
+// A lightweight screen-space pixel trail. Each particle is a square.
+export default function PixelCursor({ enabled }) {
+  const canvas = useRef(null);
   useEffect(() => {
-    const fine = window.matchMedia('(pointer: fine) and (hover: hover)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0, visible = false, hover = false, down = false;
-    let x = 0, y = 0, sx = 0, sy = 0, join = 0;
-    const el = cursor.current;
-    if (!el) return;
-    const hide = () => {
-      visible = false;
-      el.style.opacity = '0';
-      document.documentElement.classList.remove('puzzle-pointer');
-    };
+    const el = canvas.current;
+    const ctx = el.getContext('2d');
+    const fine = matchMedia('(pointer: fine) and (hover: hover)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0, x = 0, y = 0, lastX = 0, lastY = 0, visible = false, particles = [], tick = 0;
     const allowed = () => enabled && fine.matches && !reduced.matches;
+    const resize = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      el.width = innerWidth * dpr; el.height = innerHeight * dpr;
+      el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const hide = () => {
+      visible = false; particles = []; ctx.clearRect(0, 0, innerWidth, innerHeight);
+      document.documentElement.classList.remove('pixel-pointer');
+    };
+    const spawn = (px, py, count, burst = false) => {
+      for (let i = 0; i < count && particles.length < 650; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = burst ? 2 + Math.random() * 4 : Math.random() * 1.5;
+        particles.push({ x: px + (Math.random() - .5) * 6, y: py + (Math.random() - .5) * 6,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          size: 1 + Math.random() * 2, life: 1, decay: .018 + Math.random() * .035,
+          hue: [205, 216, 245, 270, 345, 0][Math.floor(Math.random() * 6)] });
+      }
+    };
     const move = e => {
       if (!allowed() || e.pointerType === 'touch' || e.target.closest('input, textarea, [contenteditable], select')) { hide(); return; }
       x = e.clientX; y = e.clientY;
-      hover = !!e.target.closest('a, button, [role="button"]');
-      if (!visible) { sx = x; sy = y; visible = true; }
-      el.style.opacity = '1';
-      document.documentElement.classList.add('puzzle-pointer');
+      if (!visible) { lastX = x; lastY = y; visible = true; }
+      document.documentElement.classList.add('pixel-pointer');
+      const distance = Math.hypot(x - lastX, y - lastY);
+      const steps = Math.min(18, Math.max(1, Math.ceil(distance / 3)));
+      for (let i = 1; i <= steps; i++) spawn(lastX + (x - lastX) * i / steps, lastY + (y - lastY) * i / steps, 2);
+      lastX = x; lastY = y;
+      el.classList.toggle('over-control', !!e.target.closest('a, button, [role="button"]'));
     };
-    const press = () => { down = true; };
-    const release = () => { down = false; };
-    const render = () => {
-      if (visible) {
-        sx += (x - sx) * .32; sy += (y - sy) * .32;
-        join += ((hover || down ? 1 : 0) - join) * .19;
-        el.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0)';
-        el.style.setProperty('--split', (1 - join).toFixed(3));
-        el.classList.toggle('pressed', down);
+    const click = e => { if (allowed() && visible) spawn(e.clientX, e.clientY, 36, true); };
+    const draw = ms => {
+      frame = requestAnimationFrame(draw);
+      if (!visible) return;
+      const dt = Math.min(2, Math.max(.5, (ms - (tick || ms - 16)) / 16.7)); tick = ms;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      particles = particles.filter(p => {
+        p.life -= p.decay * dt;
+        if (p.life <= 0) return false;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96;
+        ctx.fillStyle = 'hsla(' + p.hue + ',100%,72%,' + p.life + ')';
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        return true;
+      });
+      ctx.fillStyle = '#b9eaff'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      if (el.classList.contains('over-control')) {
+        ctx.strokeStyle = '#bc9dff'; ctx.lineWidth = 1; ctx.strokeRect(x - 5, y - 5, 10, 10);
       }
-      frame = requestAnimationFrame(render);
     };
     const change = () => { if (!allowed()) hide(); };
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('pointerdown', press);
-    window.addEventListener('pointerup', release);
+    resize(); frame = requestAnimationFrame(draw);
+    window.addEventListener('resize', resize); window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerdown', click); window.addEventListener('blur', hide);
     document.documentElement.addEventListener('pointerleave', hide);
-    window.addEventListener('blur', hide);
     fine.addEventListener('change', change); reduced.addEventListener('change', change);
-    frame = requestAnimationFrame(render);
     return () => {
-      cancelAnimationFrame(frame); hide();
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', press);
-      window.removeEventListener('pointerup', release); document.documentElement.removeEventListener('pointerleave', hide);
-      window.removeEventListener('blur', hide); fine.removeEventListener('change', change); reduced.removeEventListener('change', change);
+      cancelAnimationFrame(frame); hide(); window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', click);
+      window.removeEventListener('blur', hide); document.documentElement.removeEventListener('pointerleave', hide);
+      fine.removeEventListener('change', change); reduced.removeEventListener('change', change);
     };
   }, [enabled]);
-  return <div ref={cursor} className="puzzle-cursor" aria-hidden="true">
-    <svg viewBox="0 0 64 48" width="56" height="42">
-      <g className="piece-left"><path d="M5 8h23v9c8-5 12 0 12 5s-4 10-12 5v12H5z"/></g>
-      <g className="piece-right"><path d="M28 8h27v31H28V27c8 5 12 0 12-5s-4-10-12-5z"/></g>
-    </svg>
-  </div>;
+  return <canvas ref={canvas} className="pixel-cursor" aria-hidden="true"/>;
 }

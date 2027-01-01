@@ -244,3 +244,32 @@ footer { gap: 12px; flex-wrap: wrap; }
   .puzzle-cursor { display: none; }
   .network-pulse, .scan-line { animation: none !important; }
 }
+
+/* Original blue/red energy opening */
+.energy-intro { position: fixed; inset: 0; z-index: 100; background: #060612; overflow: hidden; display: grid; place-items: center; }
+.energy-video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.intro-overlay { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; color: #e7e7ff; text-shadow: 0 0 22px #7977ff; pointer-events: none; }
+.intro-overlay > span, .intro-overlay small, .intro-skip { font: 11px var(--mono); letter-spacing: .15em; }
+.intro-overlay strong { font-size: clamp(80px, 18vw, 220px); line-height: .9; letter-spacing: -.11em; animation: intro-mark 3.5s both; }
+.intro-overlay strong span { color: #ff527b; }
+.intro-overlay small { color: #c9c2ec; }
+.intro-skip { position: absolute; right: max(24px,env(safe-area-inset-right)); bottom: max(24px,env(safe-area-inset-bottom)); border: 1px solid #8f88b3; border-radius: 8px; background: #121124bb; padding: 12px 16px; color: #fff; }
+@keyframes intro-mark { 0% { opacity: 0; transform: scale(1.2); filter: blur(12px); } 25% { opacity: 1; transform: scale(1); filter: blur(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
+.pixel-cursor { position: fixed; top: 0; left: 0; z-index: 9999; pointer-events: none; }
+@media (pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html.pixel-pointer, html.pixel-pointer body, html.pixel-pointer a, html.pixel-pointer button { cursor: none; }
+  html.pixel-pointer input, html.pixel-pointer textarea { cursor: text; }
+  .project-card, .about-panel, .contact-panel { position: relative; isolation: isolate; }
+  .project-card::after, .about-panel::after, .contact-panel::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(260px circle at var(--light-x,50%) var(--light-y,50%),#76b7ff16,#d955a90b 45%,transparent 70%);
+    transition: opacity .25s; z-index: 2;
+  }
+  .project-card:hover::after, .about-panel:hover::after, .contact-panel:hover::after { opacity: 1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pixel-cursor, .energy-intro { display: none; }
+}
+.energy-intro { margin: 0; padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; color: #fff; }
+.energy-intro::backdrop { background: #060612; }
+.energy-intro[open] { display: grid; }
