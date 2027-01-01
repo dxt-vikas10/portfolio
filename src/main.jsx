@@ -8,6 +8,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import HeroScene from './HeroScene';
+import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
 import './style.css';
 
@@ -16,7 +17,8 @@ const sections = [
   { id: 'top', label: 'Overview', number: '00' },
   { id: 'work', label: 'Projects', number: '01' },
   { id: 'about', label: 'About', number: '02' },
-  { id: 'contact', label: 'Contact', number: '03' }
+  { id: 'credentials', label: 'Credentials', number: '03' },
+  { id: 'contact', label: 'Contact', number: '04' }
 ];
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -39,6 +41,9 @@ function ProjectVisual({ theme, index }) {
     <div className="visual-top"><span>FIG / {String(index + 1).padStart(2, '0')}</span><span>● ● ●</span></div>
     {theme === 'gaze' ? <div className="gaze-art"><div className="eye-outline"><div className="eye-iris"><div /></div></div><span className="cross c1">+</span><span className="cross c2">+</span></div>
       : theme === 'cart' ? <div className="cart-art"><div className="cart-window"><i/><i/><i/><div className="cart-bars"><b/><b/><b/></div></div><div className="cart-tile">N<span>↗</span></div></div>
+      : theme === 'nexus' ? <div className="nexus-art">
+        <svg viewBox="0 0 240 140" fill="none"><g className="network-lines"><path d="M22 98 74 34 121 77 168 28 219 93 121 77 71 119 22 98M74 34l-3 85m97-91 4 91 47-26m-47 26-51-42"/></g>{[[22,98],[74,34],[121,77],[168,28],[219,93],[71,119],[172,119]].map(([x,y],j)=><g key={j}><circle className="network-pulse" cx={x} cy={y} r="9"/><circle cx={x} cy={y} r={j===2?5:3}/></g>)}</svg>
+      </div> : theme === 'attend' ? <div className="attend-art"><div className="qr-frame"><div className="qr-pattern">{Array.from({length:81},(_,j)=><i key={j} className={(j*17+j*j*3)%11<5?'lit':''}/>)}</div><span className="scan-line"/></div></div>
       : <div className="generic-art"><Icon name="code" size={64}/></div>}
     <div className="visual-bottom">INTERFACE STUDY <span>↗</span></div>
   </div>;
@@ -55,12 +60,29 @@ function App() {
   const [progress, setProgress] = useState(0);
   const [menu, setMenu] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [cursorEnabled, setCursorEnabled] = useState(() => {
+    try { return localStorage.getItem('puzzle-cursor') !== 'off'; } catch { return true; }
+  });
+  const [projectQuery, setProjectQuery] = useState('');
+  const [expanded, setExpanded] = useState(null);
+  useEffect(() => {
+    try { localStorage.setItem('puzzle-cursor', cursorEnabled ? 'on' : 'off'); } catch {}
+  }, [cursorEnabled]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('https://api.github.com/users/' + profile.github + '/repos?sort=updated&per_page=30', { signal: controller.signal })
-      .then(r => { if (!r.ok) throw Error(); return r.json(); })
-      .then(data => { setRepos(data.filter(r => !r.fork && !r.private)); setFeed('Synced'); })
-      .catch(() => { if (!controller.signal.aborted) setFeed('Unavailable'); });
+    const loadRepos = async () => {
+      const all = [];
+      for (let page = 1; ; page++) {
+        const r = await fetch('https://api.github.com/users/' + profile.github + '/repos?sort=updated&per_page=100&page=' + page, { signal: controller.signal });
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        all.push(...data);
+        if (data.length < 100) break;
+      }
+      setRepos(all.filter(r => !r.fork && !r.private && r.name.toLowerCase() !== 'portfolio'));
+      setFeed('Synced');
+    };
+    loadRepos().catch(() => { if (!controller.signal.aborted) setFeed('Unavailable'); });
     return () => controller.abort();
   }, []);
   useEffect(() => {
@@ -103,13 +125,18 @@ function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
     history.replaceState(null, '', '#' + id);
   };
-  const projects = tab === 'Featured' ? profile.featured : repos.map(r => ({
+  const curated = [...profile.featured, ...profile.practice];
+  const known = new Set(curated.map(p => p.repo.toLowerCase()));
+  const extra = repos.filter(r => !known.has(r.html_url.toLowerCase())).map(r => ({
     name: r.name, description: r.description || 'Explore this repository on GitHub.',
-    url: r.html_url, repo: r.html_url, tag: (r.language || 'REPOSITORY').toUpperCase()
+    repo: r.html_url, tag: (r.language || 'REPOSITORY').toUpperCase(), theme: 'practice', stack: []
   }));
+  const projects = (tab === 'Featured' ? profile.featured : [...curated, ...extra])
+    .filter(p => (p.name + ' ' + p.tag + ' ' + p.description).toLowerCase().includes(projectQuery.toLowerCase().trim()));
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
   return <div className="app" ref={root}>
+    <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
     <header className="site-header">
       <a className="identity" href="#top" onClick={e => { e.preventDefault(); go('top'); }} aria-label="Vikas Dixit, home">
@@ -154,29 +181,42 @@ function App() {
       <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
       <section id="work" className="content-section work-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">01</span> PROJECT ARCHIVE</div><h2>Selected work<span className="accent">.</span></h2></div>
-          <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
+          <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => { setTab(t); setProjectQuery(''); }}>{t === 'GitHub' ? 'All projects' : t}</button>)}</div>
         </div>
-        {tab === 'GitHub' && <p className="feed-status">{feed === 'Synced' ? '● Public repositories synced from GitHub' : feed === 'Loading' ? 'Loading repositories…' : 'GitHub feed unavailable. Visit the GitHub profile for repositories.'}</p>}
+        <div className="archive-tools">
+          <p className="feed-status">{projects.length} projects · {feed === 'Synced' ? 'GitHub synced' : feed === 'Loading' ? 'Syncing GitHub…' : 'Curated archive available'}</p>
+          <input aria-label="Search projects" placeholder="Search projects…" value={projectQuery} onChange={e => setProjectQuery(e.target.value)}/>
+        </div>
         <div className="project-grid">
           {projects.map((p, i) => <motion.article className="project-card reveal" key={p.name} whileHover={reduce ? {} : { y: -5 }} transition={{ duration: .22 }}>
-            <a href={p.url} className="visual-link" target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}><ProjectVisual theme={p.theme} index={i}/></a>
+            <a href={p.url || p.repo} className="visual-link" target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}><ProjectVisual theme={p.theme} index={i}/></a>
             <div className="card-body"><div className="card-tag">{p.tag}</div><h3>{p.name}</h3><p>{p.description}</p>
-              <div className="card-links"><a href={p.url} target="_blank" rel="noreferrer">View project <Icon name="diagonal" size={15}/></a><a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a></div>
+              {!!p.stack?.length && <div className="project-stack">{p.stack.map(t => <span key={t}>{t}</span>)}</div>}
+              <div className="card-links">{p.url && <a href={p.url} target="_blank" rel="noreferrer">Live demo <Icon name="diagonal" size={15}/></a>}<a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a>
+                <button className="details-button" aria-expanded={expanded === p.repo} onClick={() => setExpanded(expanded === p.repo ? null : p.repo)}>{expanded === p.repo ? 'Less −' : 'Details +'}</button></div>
+              {expanded === p.repo && <div className="project-detail"><b>Project record</b><span>Creator profile · {profile.name}</span><a href={p.repo} target="_blank" rel="noreferrer">View repository and attribution ↗</a></div>}
             </div>
           </motion.article>)}
         </div>
+        {!projects.length && <p className="feed-status">No matching projects. Try another search.</p>}
       </section>
       <section id="about" className="content-section about-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">02</span> PROFILE</div><h2>Behind the code<span className="accent">.</span></h2></div></div>
         <div className="about-grid reveal"><div className="about-panel"><div className="panel-label"><Icon name="code"/> ABOUT ME</div><p>{profile.intro}</p><div className="skill-tags">{profile.skills.map(s => <span key={s}>{s}</span>)}</div></div>
           <div className="about-panel education-panel"><div className="panel-label">◇ &nbsp; EDUCATION</div>{profile.education.map(e => <div key={e.title}><h3>{e.title}</h3><p>{e.organization}</p><span className="education-period">{e.period}</span></div>)}</div></div>
-        {[...profile.experience, ...profile.certifications].map((e, i) => <div className="about-panel" key={i}><h3>{e.title}</h3><p>{e.organization} · {e.period}</p><p>{e.description}</p></div>)}
+      </section>
+      <section id="credentials" className="content-section credentials-section">
+        <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">03</span> CREDENTIALS</div><h2>Learning record<span className="accent">.</span></h2></div></div>
+        <div className="credential-grid">
+          {profile.certifications.map(c => <article className="about-panel" key={c.title}><div className="panel-label">CERTIFICATE</div><h3>{c.title}</h3><p>{c.organization}</p>{c.url && <a className="credential-link" href={c.url} target="_blank" rel="noreferrer">Verify credential ↗</a>}</article>)}
+          <article className="about-panel credential-placeholder"><div className="panel-label">◇ &nbsp; FREECodeCamp</div><h3>Certification records</h3><p>Verification links can be added here as certificates are confirmed.</p><a className="credential-link" href="https://www.freecodecamp.org/learn/" target="_blank" rel="noreferrer">Visit freeCodeCamp ↗</a></article>
+        </div>
       </section>
       <section id="contact" className="content-section contact-section">
-        <div className="contact-panel reveal"><div className="eyebrow"><span className="section-index">03</span> CONTACT</div><h2>Let’s connect<span className="accent">.</span></h2><p>Find me on GitHub and LinkedIn.</p><div className="hero-actions"><a className="button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal"/></a><a className="button-secondary" href={'https://github.com/' + profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="diagonal"/></a></div></div>
+        <div className="contact-panel reveal"><div className="eyebrow"><span className="section-index">04</span> CONTACT</div><h2>Let’s connect<span className="accent">.</span></h2><p>Find me on GitHub and LinkedIn.</p><div className="hero-actions"><a className="button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal"/></a><a className="button-secondary" href={'https://github.com/' + profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="diagonal"/></a></div></div>
       </section>
     </main>
-    <footer><span>© {new Date().getFullYear()} {profile.name}</span><button onClick={() => go('top')}>Back to top ↑</button></footer>
+    <footer><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Puzzle cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
     <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
       <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
         <input ref={search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sections…" onKeyDown={e => { if (e.key === 'Enter' && matches[0]) matches[0].run(); }}/>

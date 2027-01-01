@@ -192,3 +192,55 @@ footer button { border: 0; background: none; font: inherit; color: var(--accent)
 .field-toggle { background: #211a36; border: 1px solid #514573; border-radius: 6px; color: #d0c2ff; padding: 5px 8px; font: 9px var(--mono); cursor: pointer; pointer-events: auto; }
 .field-label-bottom { align-items: center; padding-top: 5px; }
 .field-toggle:hover { border-color: var(--accent); }
+
+/* Project archive and interactive diagrams */
+.archive-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.archive-tools .feed-status { margin: 0; }
+.archive-tools input { min-width: 0; width: min(240px, 48%); color: #eeeaff; background: #171524; border: 1px solid #38324d; border-radius: 9px; padding: 10px 12px; }
+.nexus { background: radial-gradient(ellipse at center,#164d50,#122d38 55%,#101b28); }
+.nexus-art { width: 56%; max-width: 350px; color: #7ce9d6; filter: drop-shadow(0 0 10px #5eead477); }
+.nexus-art svg { width: 100%; fill: currentColor; }
+.network-lines { stroke: currentColor; stroke-width: 1.4; opacity: .8; }
+.network-pulse { fill: #79e5d62c; stroke: #79e5d66b; }
+.project-card:hover .network-pulse { animation: pulse-node 1.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse-node { to { transform: scale(1.45); opacity: .5; } }
+.attend { background: radial-gradient(ellipse at center,#50315c,#291b36 58%,#191426); }
+.attend-art { transform: rotate(-9deg); }
+.qr-frame { width: clamp(86px,11vw,170px); aspect-ratio: 1; border: 1px solid #f2b3ef; border-radius: 12px; padding: 12%; position: relative; background: #392340; box-shadow: 0 0 30px #d67cd84d; overflow: hidden; }
+.qr-pattern { display: grid; grid-template-columns: repeat(9,1fr); gap: 2px; width: 100%; height: 100%; }
+.qr-pattern i { background: #68436c; border-radius: 1px; }
+.qr-pattern i.lit { background: #f2b3ef; }
+.scan-line { position: absolute; left: 0; right: 0; height: 2px; background: #ffb9f2; box-shadow: 0 0 12px #ffb9f2; top: 20%; }
+.project-card:hover .scan-line { animation: scan 1.5s ease-in-out infinite alternate; }
+@keyframes scan { to { top: 82%; } }
+.project-stack { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.project-stack span { font: 10px var(--mono); color: #b9b2d0; border: 1px solid #38334c; border-radius: 5px; padding: 4px 7px; }
+.card-links { flex-wrap: wrap; gap: 14px; }
+.details-button { border: 0; padding: 0; background: none; color: #c4b6ff; font-size: 13px; font-weight: 600; margin-left: auto; }
+.project-detail { margin-top: 14px; padding: 12px; display: grid; gap: 6px; border: 1px solid #403754; background: #1a1729; border-radius: 8px; color: var(--muted); font-size: 13px; }
+.project-detail b, .project-detail a, .credential-link { color: var(--accent); }
+.credential-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.credential-link { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.credentials-section { background: #0b0b16; }
+footer { gap: 12px; flex-wrap: wrap; }
+
+/* The cursor pieces separate in transit and join over controls. */
+.puzzle-cursor { position: fixed; top: -21px; left: -14px; z-index: 9999; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 2px 5px #0009); }
+.puzzle-cursor svg { overflow: visible; }
+.puzzle-cursor g { stroke: #eee7ff; stroke-width: 1.4; stroke-linejoin: round; transition: fill .15s; }
+.puzzle-cursor .piece-left { fill: #a58cff; transform: translate(calc(var(--split,1) * -4px),calc(var(--split,1) * -3px)); }
+.puzzle-cursor .piece-right { fill: #71d7ff; transform: translate(calc(var(--split,1) * 5px),calc(var(--split,1) * 4px)); }
+.puzzle-cursor.pressed g { fill: #e6d7ff; }
+@media (pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html.puzzle-pointer, html.puzzle-pointer body, html.puzzle-pointer a, html.puzzle-pointer button { cursor: none; }
+  html.puzzle-pointer input, html.puzzle-pointer textarea { cursor: text; }
+}
+@media(max-width:680px) {
+  .credential-grid { grid-template-columns: 1fr; }
+  .archive-tools { align-items: flex-start; flex-direction: column; }
+  .archive-tools input { width: 100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .puzzle-cursor { display: none; }
+  .network-pulse, .scan-line { animation: none !important; }
+}
