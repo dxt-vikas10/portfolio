@@ -1,133 +1,189 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import HeroScene from './HeroScene';
 import { profile } from './profile';
 import './style.css';
 
 gsap.registerPlugin(ScrollTrigger);
-
-function Arrow({ diagonal = false }) {
-  return <span aria-hidden="true" className="arrow">{diagonal ? '↗' : '→'}</span>;
+const sections = [
+  { id: 'top', label: 'Overview', number: '00' },
+  { id: 'work', label: 'Projects', number: '01' },
+  { id: 'about', label: 'About', number: '02' },
+  { id: 'contact', label: 'Contact', number: '03' }
+];
+function Icon({ name, size = 18 }) {
+  const paths = {
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
+    diagonal: <><path d="M6 18 18 6M8 6h10v10" /></>,
+    down: <><path d="M12 4v15M6 13l6 6 6-6" /></>,
+    command: <><path d="M9 8V6a2 2 0 1 0-2 2h10a2 2 0 1 0-2-2v12a2 2 0 1 0 2-2H7a2 2 0 1 0 2 2z" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    code: <><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16" /></>,
+    github: <path d="M9 19c-4 1-4-2-6-3m12 6v-4a3.5 3.5 0 0 0-1-2.7c3.3-.4 6.8-1.6 6.8-7.2A5.6 5.6 0 0 0 19.3 4 5.2 5.2 0 0 0 19.1 0S17.9-.4 15 1.5a14 14 0 0 0-7 0C5.1-.4 3.9 0 3.9 0a5.2 5.2 0 0 0-.2 4A5.6 5.6 0 0 0 2.2 8.1c0 5.6 3.5 6.8 6.8 7.2A3.5 3.5 0 0 0 8 18v4" />,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
-function ProfileTimeline({ number, title, entries }) {
-  if (!entries?.length) return null;
-  return <section className="section profile-timeline">
-    <div className="section-heading reveal"><div><div className="eyebrow"><span className="index">{number}</span> PROFILE</div><h2>{title}<span className="accent">.</span></h2></div></div>
-    <div className="timeline-list">{entries.map((entry, i) => <article className="timeline-entry" key={i}>
-      <div className="project-tag">{entry.period}</div>
-      <div><h3>{entry.title}</h3><p className="timeline-org">{entry.organization}</p>{entry.description && <p>{entry.description}</p>}</div>
-    </article>)}</div>
-  </section>;
+function Mark() {
+  return <svg className="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 8h7l9 20 9-20h7L23 34h-6L4 8Z" fill="currentColor"/><path d="M21 6h14l-3 5H19z" fill="currentColor" opacity=".55"/></svg>;
+}
+function ProjectVisual({ theme, index }) {
+  return <div className={'project-visual ' + (theme || 'generic')} aria-hidden="true">
+    <div className="visual-grid" />
+    <div className="visual-top"><span>FIG / {String(index + 1).padStart(2, '0')}</span><span>● ● ●</span></div>
+    {theme === 'gaze' ? <div className="gaze-art"><div className="eye-outline"><div className="eye-iris"><div /></div></div><span className="cross c1">+</span><span className="cross c2">+</span></div>
+      : theme === 'cart' ? <div className="cart-art"><div className="cart-window"><i/><i/><i/><div className="cart-bars"><b/><b/><b/></div></div><div className="cart-tile">N<span>↗</span></div></div>
+      : <div className="generic-art"><Icon name="code" size={64}/></div>}
+    <div className="visual-bottom">INTERFACE STUDY <span>↗</span></div>
+  </div>;
 }
 function App() {
-  const root = useRef(null);
+  const root = useRef(null), dialog = useRef(null), search = useRef(null);
   const reduce = useReducedMotion();
+  const [active, setActive] = useState('top');
+  const [palette, setPalette] = useState(false);
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState('Featured');
   const [repos, setRepos] = useState([]);
-  const [liveProfile, setLiveProfile] = useState(null);
-  const [sync, setSync] = useState('Connecting');
-  const [filter, setFilter] = useState('Featured');
+  const [feed, setFeed] = useState('Loading');
+  const [progress, setProgress] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch('/api/profile', { signal: controller.signal });
-        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('API unavailable');
-        const data = await response.json();
-        setRepos(data.repositories || []);
-        setLiveProfile(data.linkedin || null);
-        setSync(data.linkedinConnected ? 'Profile API connected' : 'GitHub synced');
-      } catch {
-        if (!controller.signal.aborted) {
-          try {
-            const response = await fetch('https://api.github.com/users/' + encodeURIComponent(profile.github) + '/repos?sort=updated&per_page=12', { signal: controller.signal });
-            if (!response.ok) throw new Error('GitHub unavailable');
-            const data = await response.json();
-            setRepos(data.filter(r => !r.fork)); setSync('GitHub synced');
-          } catch { if (!controller.signal.aborted) setSync('Offline'); }
-        }
-      }
-    }
-    load();
+    fetch('https://api.github.com/users/' + profile.github + '/repos?sort=updated&per_page=30', { signal: controller.signal })
+      .then(r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(data => { setRepos(data.filter(r => !r.fork && !r.private)); setFeed('Synced'); })
+      .catch(() => { if (!controller.signal.aborted) setFeed('Unavailable'); });
     return () => controller.abort();
   }, []);
   useEffect(() => {
-    if (reduce) return;
-    const lenis = new Lenis({ autoRaf: false, anchors: true });
-    lenis.on('scroll', ScrollTrigger.update);
-    const tick = time => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
+    const onKey = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); setQuery(''); }
+      if (e.key === 'Escape') { setPalette(false); setMenu(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    if (palette) { dialog.current?.showModal(); search.current?.focus(); }
+    else if (dialog.current?.open) dialog.current.close();
+  }, [palette]);
+  useEffect(() => {
+    let lenis;
+    const tick = time => lenis?.raf(time * 1000);
+    if (!reduce) {
+      lenis = new Lenis({ autoRaf: false, anchors: true });
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add(tick);
+    }
     const context = gsap.context(() => {
-      gsap.fromTo('.hero-copy', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.85, ease: 'power3.out' });
-      gsap.to('.scene-wrap', { y: 100, opacity: 0.35, scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.utils.toArray('.reveal').forEach(el => {
-        gsap.fromTo(el, { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
-      });
+      if (!reduce) {
+        gsap.from('.intro-line', { y: 32, opacity: 0, stagger: .11, duration: .9, ease: 'power3.out' });
+        gsap.fromTo('.field-stage', { opacity: 0, scale: .92 }, { opacity: 1, scale: 1, duration: 1.4, ease: 'power2.out' });
+        gsap.utils.toArray('.reveal').forEach(el => gsap.fromTo(el, { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 94%', once: true } }));
+      }
+      sections.forEach(s => ScrollTrigger.create({
+        trigger: '#' + s.id, start: 'top 42%', end: 'bottom 42%',
+        onEnter: () => setActive(s.id), onEnterBack: () => setActive(s.id)
+      }));
     }, root);
-    return () => { context.revert(); gsap.ticker.remove(tick); lenis.destroy(); };
+    const onScroll = () => setProgress(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { context.revert(); gsap.ticker.remove(tick); lenis?.destroy(); window.removeEventListener('scroll', onScroll); };
   }, [reduce]);
-  const displayName = liveProfile?.name || profile.name;
-  const nameParts = displayName.trim().split(/\s+/);
-  const timelineSections = [
-    { title: 'Experience', entries: profile.experience },
-    { title: 'Education', entries: profile.education },
-    { title: 'Certifications', entries: profile.certifications }
-  ].filter(section => section.entries?.length);
-  const sectionNumber = n => String(n).padStart(2, '0');
-  const projects = filter === 'Featured' ? profile.featured : repos.map(r => ({
-    name: r.name, description: r.description || 'GitHub repository', url: r.html_url, tag: r.language || 'REPOSITORY'
+  const go = id => {
+    setPalette(false); setMenu(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
+    history.replaceState(null, '', '#' + id);
+  };
+  const projects = tab === 'Featured' ? profile.featured : repos.map(r => ({
+    name: r.name, description: r.description || 'Explore this repository on GitHub.',
+    url: r.html_url, repo: r.html_url, tag: (r.language || 'REPOSITORY').toUpperCase()
   }));
-  return <div ref={root}>
-    <header className="header">
-      <a className="brand" href="#top" aria-label="Back to top"><span className="brand-mark">{profile.initials}<i>.</i></span><span className="brand-name">VIKAS DIXIT</span></a>
-      <nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
-      <a className="header-cta" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Arrow diagonal /></a>
+  const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
+  const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
+  return <div className="app" ref={root}>
+    <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
+    <header className="site-header">
+      <a className="identity" href="#top" onClick={e => { e.preventDefault(); go('top'); }} aria-label="Vikas Dixit, home">
+        <span className="logo-box"><Mark /></span><span className="identity-name">VIKAS DIXIT<small>PORTFOLIO / {new Date().getFullYear()}</small></span>
+      </a>
+      <nav className={menu ? 'nav open' : 'nav'} aria-label="Main navigation">
+        {sections.slice(1).map(s => <a key={s.id} href={'#' + s.id} className={active === s.id ? 'active' : ''} onClick={e => { e.preventDefault(); go(s.id); }}>{s.label}</a>)}
+      </nav>
+      <div className="header-actions">
+        <button className="command-button" onClick={() => { setQuery(''); setPalette(true); }} aria-label="Open navigation commands"><Icon name="command" size={16}/><span>K</span></button>
+        <a className="header-link" href={profile.github && 'https://github.com/' + profile.github} target="_blank" rel="noreferrer"><Icon name="github" size={17}/> <span>GitHub</span> <Icon name="diagonal" size={14}/></a>
+        <button className="menu-button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Toggle navigation">☰</button>
+      </div>
     </header>
     <main>
-      <section className="hero" id="top">
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="scene-wrap"><HeroScene /></div>
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="dot" /> PERSONAL PORTFOLIO</div>
-          <h1>{nameParts.length > 1 ? <>{nameParts.slice(0, -1).join(" ")}<br /><span>{nameParts.at(-1)}.</span></> : <span>{displayName}.</span>}</h1>
-          <p className="hero-role">{profile.role}</p>
-          <p className="hero-intro">{profile.intro}</p>
-          <div className="hero-actions">
-            <motion.a className="primary" href="#work" whileHover={reduce ? {} : { y: -3 }} whileTap={{ scale: 0.97 }}>Explore work <Arrow /></motion.a>
-            <a className="text-link" href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a>
+      <section id="top" className="hero">
+        <div className="hero-atmosphere" aria-hidden="true"/>
+        <div className="hero-grid" aria-hidden="true"/>
+        <div className="hero-inner">
+          <div className="hero-content">
+            <div className="eyebrow intro-line"><span className="signal"/> DEVELOPER PORTFOLIO <span className="eyebrow-line"/></div>
+            <h1><span className="intro-line">Vikas</span><span className="intro-line gradient-text">Dixit<span className="period">.</span></span></h1>
+            <div className="hero-description intro-line"><span className="role-pill"><span className="signal"/> AI & ML STUDENT</span>
+              <p>{profile.tagline}<br/><span>Creative frontend · Python · AI experiments</span></p>
+            </div>
+            <div className="hero-actions intro-line">
+              <motion.a whileHover={reduce ? {} : { y: -3 }} whileTap={{ scale: .97 }} className="button-primary" href="#work" onClick={e => { e.preventDefault(); go('work'); }}>Explore projects <Icon name="arrow"/></motion.a>
+              <a className="button-secondary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal" size={16}/></a>
+            </div>
+          </div>
+          <div className="field-stage">
+            <div className="field-halo"/>
+            <div className="field-orbit orbit-one"/><div className="field-orbit orbit-two"/>
+            <HeroScene paused={paused}/>
+            <div className="field-label field-label-top"><span className="tiny-cross">+</span> PROCEDURAL FIELD</div>
+            <div className="field-label field-label-bottom"><span>FIG. 01</span><button className="field-toggle" aria-pressed={paused} onClick={() => setPaused(p => !p)}>{paused ? '▶ Resume field' : 'Ⅱ Pause field'}</button></div>
+            <div className="field-axis">X / Y / Z</div>
           </div>
         </div>
-        <div className="scene-caption"><span>FIG. 01</span><span>INTERACTIVE FORM</span></div>
-        <div className="hero-bottom"><a href="#work"><span className="scroll-icon">↓</span> SCROLL TO EXPLORE</a><span>PORTFOLIO / 01</span></div>
+        <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
       </section>
-      <section className="work section" id="work">
-        <div className="section-heading reveal"><div><div className="eyebrow"><span className="index">01</span> SELECTED WORK</div><h2>Projects<span className="accent">.</span></h2></div><span className="sync"><span className="dot" /> {sync}</span></div>
-        <div className="tabs" role="group" aria-label="Project selection">
-          {['Featured', 'GitHub repos'].map(item => <button key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}
+      <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
+      <section id="work" className="content-section work-section">
+        <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">01</span> PROJECT ARCHIVE</div><h2>Selected work<span className="accent">.</span></h2></div>
+          <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
         </div>
+        {tab === 'GitHub' && <p className="feed-status">{feed === 'Synced' ? '● Public repositories synced from GitHub' : feed === 'Loading' ? 'Loading repositories…' : 'GitHub feed unavailable. Visit the GitHub profile for repositories.'}</p>}
         <div className="project-grid">
-          {projects.map((project, i) => <motion.a key={project.name} className="project" href={project.url} target="_blank" rel="noreferrer" whileHover={reduce ? {} : { y: -4 }} transition={{ duration: 0.2 }}>
-            <div className={`project-art art-${i % 4}`} aria-hidden="true"><div className="art-grid" /><div className="art-shape" /><span className="art-number">{String(i + 1).padStart(2, '0')}</span></div>
-            <div className="project-info"><div className="project-tag">{project.tag}</div><h3>{project.name} <Arrow diagonal /></h3><p>{project.description}</p></div>
-          </motion.a>)}
+          {projects.map((p, i) => <motion.article className="project-card reveal" key={p.name} whileHover={reduce ? {} : { y: -5 }} transition={{ duration: .22 }}>
+            <a href={p.url} className="visual-link" target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}><ProjectVisual theme={p.theme} index={i}/></a>
+            <div className="card-body"><div className="card-tag">{p.tag}</div><h3>{p.name}</h3><p>{p.description}</p>
+              <div className="card-links"><a href={p.url} target="_blank" rel="noreferrer">View project <Icon name="diagonal" size={15}/></a><a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a></div>
+            </div>
+          </motion.article>)}
         </div>
-        {filter === 'GitHub repos' && repos.length === 0 && <p className="muted">{sync === 'Connecting' ? 'Loading repositories…' : 'Repositories are unavailable right now. Visit GitHub to see the latest work.'}</p>}
       </section>
-      <section className="about section" id="about">
-        <div className="section-heading reveal"><div><div className="eyebrow"><span className="index">02</span> ABOUT</div><h2>Behind the work<span className="accent">.</span></h2></div></div>
-        <div className="about-content reveal">{liveProfile?.picture && <img className="profile-photo" src={liveProfile.picture} alt="" />}<p>{profile.intro}</p><div className="skills">{profile.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>
+      <section id="about" className="content-section about-section">
+        <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">02</span> PROFILE</div><h2>Behind the code<span className="accent">.</span></h2></div></div>
+        <div className="about-grid reveal"><div className="about-panel"><div className="panel-label"><Icon name="code"/> ABOUT ME</div><p>{profile.intro}</p><div className="skill-tags">{profile.skills.map(s => <span key={s}>{s}</span>)}</div></div>
+          <div className="about-panel education-panel"><div className="panel-label">◇ &nbsp; EDUCATION</div>{profile.education.map(e => <div key={e.title}><h3>{e.title}</h3><p>{e.organization}</p><span className="education-period">{e.period}</span></div>)}</div></div>
+        {[...profile.experience, ...profile.certifications].map((e, i) => <div className="about-panel" key={i}><h3>{e.title}</h3><p>{e.organization} · {e.period}</p><p>{e.description}</p></div>)}
       </section>
-      {timelineSections.map((section, i) => <ProfileTimeline key={section.title} number={sectionNumber(i + 3)} {...section} />)}
-      <section className="contact section" id="contact">
-        <div className="eyebrow"><span className="index">{sectionNumber(3 + timelineSections.length)}</span> CONTACT</div>
-        <h2>Let’s connect<span className="accent">.</span></h2>
-        <a className="primary" href={profile.linkedin} target="_blank" rel="noreferrer">Find me on LinkedIn <Arrow diagonal /></a>
+      <section id="contact" className="content-section contact-section">
+        <div className="contact-panel reveal"><div className="eyebrow"><span className="section-index">03</span> CONTACT</div><h2>Let’s connect<span className="accent">.</span></h2><p>Find me on GitHub and LinkedIn.</p><div className="hero-actions"><a className="button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal"/></a><a className="button-secondary" href={'https://github.com/' + profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="diagonal"/></a></div></div>
       </section>
     </main>
-    <footer><span>© {new Date().getFullYear()} {profile.name}</span><a href="#top">Back to top ↑</a></footer>
+    <footer><span>© {new Date().getFullYear()} {profile.name}</span><button onClick={() => go('top')}>Back to top ↑</button></footer>
+    <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
+      <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
+        <input ref={search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sections…" onKeyDown={e => { if (e.key === 'Enter' && matches[0]) matches[0].run(); }}/>
+        <div className="palette-results">{matches.map(a => <button key={a.label} onClick={a.run}>{a.label}<Icon name="arrow" size={16}/></button>)}{!matches.length && <p>No matching sections.</p>}</div>
+        <small>ESC TO CLOSE</small>
+      </div>
+    </dialog>
   </div>;
 }
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<App/>);

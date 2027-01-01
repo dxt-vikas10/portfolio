@@ -1,20 +1,18 @@
-// Edit this file to update the portfolio. Use only information you want public.
+// Public portfolio content. Edit these fields as your work changes.
 export const profile = {
   name: 'Vikas Dixit',
   initials: 'VD',
-  role: 'Developer & creative technologist',
-  headline: ['Building digital', 'experiences.'],
-  intro: 'I build thoughtful web experiences, interactive interfaces and software that makes ideas feel real.',
+  role: 'AI & ML Student',
+  tagline: 'Building at the intersection of AI and the web.',
+  intro: 'B.Tech AI & ML student at ABES Engineering College. I explore intelligent interfaces, creative frontend development and practical AI projects.',
   github: 'dxt-vikas10',
   linkedin: 'https://www.linkedin.com/in/vikas-dixit-5a6282427/',
-  skills: ['JavaScript', 'React', 'Web APIs', 'Creative coding'],
-  // Add only details you want displayed publicly.
-  // Entries use { title, organization, period, description }.
+  skills: ['HTML', 'CSS', 'JavaScript', 'Python', 'Frontend development', 'AI & ML'],
   experience: [],
-  education: [],
+  education: [{ title: 'B.Tech · AI & ML', organization: 'ABES Engineering College', period: 'Student', description: 'Artificial Intelligence and Machine Learning.' }],
   certifications: [],
   featured: [
-    { name: 'GazeControl AI', description: 'A gaze-based interface experiment.', url: 'https://dxt-vikas10.github.io/GazeControl-AI/', tag: 'INTERACTION' },
-    { name: 'NovaCart', description: 'An electronics storefront experience.', url: 'https://dxt-vikas10.github.io/NovaCart/', tag: 'WEB EXPERIENCE' }
+    { name: 'GazeControl AI', description: 'An experimental gaze-based interface exploring hands-free interaction.', url: 'https://dxt-vikas10.github.io/GazeControl-AI/', repo: 'https://github.com/dxt-vikas10/GazeControl-AI', tag: 'AI · INTERACTION', theme: 'gaze' },
+    { name: 'NovaCart', description: 'A responsive electronics storefront built with HTML and CSS.', url: 'https://dxt-vikas10.github.io/NovaCart/', repo: 'https://github.com/dxt-vikas10/NovaCart', tag: 'WEB · COMMERCE', theme: 'cart' }
   ]
 };
