@@ -16,17 +16,48 @@
   ],
   "education": [
     {
-      "title": "B.Tech \u00b7 AI & ML",
+      "title": "B.Tech · AI & ML",
       "organization": "ABES Engineering College",
       "period": "Student"
     }
   ],
-  "certifications": [],
+  "certifications": [
+    {
+      "title": "CSS (Basic)",
+      "organization": "HackerRank",
+      "date": "Jan 2027",
+      "url": "https://www.linkedin.com/in/vikas-dixit-5a6282427/overlay/Certifications/1340576896/treasury/"
+    },
+    {
+      "title": "HTML & CSS Fundamentals",
+      "organization": "Frontier Academy",
+      "date": "Dec 2026",
+      "url": "https://frontuni.com/credential/FIU-ACAD-2026-HLCQTD3W"
+    },
+    {
+      "title": "Exora 2.0: Unveil The Build — Participation",
+      "organization": "Unstop · ABES Engineering College",
+      "date": "Dec 2026",
+      "url": "https://unstop.com/certificate-preview/fca8fad2-eec2-415d-8dc0-370113cfcc41"
+    },
+    {
+      "title": "Problem Solving (Basic)",
+      "organization": "HackerRank",
+      "date": "Dec 2026",
+      "url": "https://www.hackerrank.com/certificates/a426f14b39aa"
+    },
+    {
+      "title": "Python (Basic)",
+      "organization": "HackerRank",
+      "date": "Dec 2026",
+      "url": "https://www.hackerrank.com/certificates/da58263748be"
+    }
+  ],
   "featured": [
     {
       "name": "SwapNexus AI",
       "description": "An EV battery-swap network intelligence prototype with synthetic demand forecasts, a digital twin and station recommendations.",
-      "tag": "AI \u00b7 ENERGY",
+      "tag": "AI · ENERGY",
       "theme": "nexus",
       "stack": [
         "Forecasting",
@@ -38,7 +69,7 @@
       "name": "AttendX",
       "description": "A smart attendance prototype using time-limited signed QR codes, a FastAPI backend, SQLite and CSV exports.",
       "repo": "https://github.com/dxt-vikas10/PROJECTX-",
-      "tag": "FULL STACK \u00b7 SYSTEMS",
+      "tag": "FULL STACK · SYSTEMS",
       "theme": "attend",
       "stack": [
         "FastAPI",
@@ -51,7 +82,7 @@
       "description": "A gaze-based interface exploring hands-free interaction with webcam tracking and a browser experiment.",
       "url": "https://dxt-vikas10.github.io/GazeControl-AI/",
       "repo": "https://github.com/dxt-vikas10/GazeControl-AI",
-      "tag": "AI \u00b7 INTERACTION",
+      "tag": "AI · INTERACTION",
       "theme": "gaze",
       "stack": [
         "Python",
@@ -64,7 +95,7 @@
       "description": "A responsive electronics storefront with category filters and a cart demo.",
       "url": "https://dxt-vikas10.github.io/NovaCart/",
       "repo": "https://github.com/dxt-vikas10/NovaCart",
-      "tag": "WEB \u00b7 COMMERCE",
+      "tag": "WEB · COMMERCE",
       "theme": "cart",
       "stack": [
         "HTML",
@@ -78,14 +109,14 @@
       "name": "Web Dev Practice",
       "description": "A collection of web development practice work.",
       "repo": "https://github.com/dxt-vikas10/Web-Dev-practice-",
-      "tag": "WEB \u00b7 PRACTICE",
+      "tag": "WEB · PRACTICE",
       "theme": "practice"
     },
     {
       "name": "WDW 0008",
       "description": "An HTML project from the web development learning collection.",
       "repo": "https://github.com/dxt-vikas10/WDW_0008REPO",
-      "tag": "HTML \u00b7 PRACTICE",
+      "tag": "HTML · PRACTICE",
       "theme": "practice"
     }
   ]

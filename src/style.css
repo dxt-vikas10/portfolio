@@ -365,3 +365,25 @@ footer { gap: 12px; flex-wrap: wrap; }
   .domain-stage { background:radial-gradient(ellipse at center,#26204a88,transparent 72%); overflow:hidden; }
   .hero-scene { inset:0 0 28px; }
 }
+
+.interactive-demo { margin-top:16px; padding:16px; display:grid; gap:12px; border:1px solid #51436c; border-radius:12px; background:#171529; }
+.interactive-demo label { display:grid; gap:6px; font-size:13px; color:#d2cce5; }
+.interactive-demo input { width:100%; accent-color:#ab96ff; }
+.interactive-demo select,.interactive-demo button,.portfolio-chat button,.portfolio-chat input { font:inherit; border:1px solid #504467; border-radius:8px; padding:8px 12px; background:#211b34; color:#eee8ff; }
+.interactive-demo button[aria-pressed=true] { border-color:#8ddcff; }
+.interactive-demo output { display:block; color:#a7dfff; font-size:14px; }
+.interactive-demo p { margin:0; font-size:13px; }
+.gaze-demo { height:130px; position:relative; overflow:hidden; border:1px solid #51436c; border-radius:8px; background:radial-gradient(ellipse,#29234d,#100f20); }
+.gaze-demo i { position:absolute; width:16px; height:16px; border:2px solid #9be4ff; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 12px #6fbfff; }
+.portfolio-chat { position:fixed; right:clamp(16px,3vw,44px); bottom:20px; z-index:30; display:grid; justify-items:end; gap:10px; }
+.portfolio-chat .chat-toggle { background:#ac99ff; color:#151027; font-weight:700; box-shadow:0 4px 24px #0006; }
+.chat-panel { width:min(350px,calc(100vw - 32px)); max-height:75dvh; display:grid; gap:10px; padding:16px; border:1px solid #594976; border-radius:16px; background:#141222; box-shadow:0 12px 42px #0008; }
+.chat-panel header,.chat-panel form,.chat-suggestions { display:flex; align-items:center; gap:8px; }
+.chat-panel header { justify-content:space-between; }
+.chat-messages { overflow:auto; min-height:60px; max-height:32dvh; display:grid; gap:8px; }
+.chat-message { white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; border-radius:9px; font-size:13px; line-height:1.5; background:#242039; }
+.chat-message.visitor { background:#392c57; }
+.chat-suggestions { flex-wrap:wrap; }
+.chat-suggestions button { font-size:11px; padding:5px 8px; }
+.chat-panel input { min-width:0; width:100%; }
+.chat-panel small { color:#a1a1b8; font-size:10px; }

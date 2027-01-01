@@ -9,6 +9,8 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyIntro from './EnergyIntro';
 import HeroScene from './HeroScene';
+import ProjectDemo from './ProjectDemo';
+import PortfolioChat from './PortfolioChat';
 import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
 import './style.css';
@@ -71,6 +73,7 @@ function App() {
   });
   const [projectQuery, setProjectQuery] = useState('');
   const [expanded, setExpanded] = useState(null);
+  const [demo, setDemo] = useState(null);
   useEffect(() => {
     try { localStorage.setItem('pixel-cursor', cursorEnabled ? 'on' : 'off'); } catch {}
   }, [cursorEnabled]);
@@ -148,7 +151,8 @@ function App() {
   const privateShowcase = new Set(['hakathon-1.0']);
   const extra = repos.filter(r => !privateShowcase.has(r.name.toLowerCase()) && !known.has(r.html_url.toLowerCase())).map(r => ({
     name: r.name, description: r.description || 'Explore this repository on GitHub.',
-    repo: r.html_url, tag: (r.language || 'REPOSITORY').toUpperCase(), theme: 'practice', stack: []
+    repo: r.html_url, url: /^https:\/\//.test(r.homepage || '') ? r.homepage : undefined,
+    tag: (r.language || 'REPOSITORY').toUpperCase(), theme: 'practice', stack: r.language ? [r.language] : []
   }));
   const projects = (tab === 'Featured' ? profile.featured : [...curated, ...extra])
     .filter(p => (p.name + ' ' + p.tag + ' ' + p.description).toLowerCase().includes(projectQuery.toLowerCase().trim()));
@@ -218,7 +222,9 @@ function App() {
             <div className="card-body"><div className="card-tag">{p.tag}</div><h3>{p.name}</h3><p>{p.description}</p>
               {!!p.stack?.length && <div className="project-stack">{p.stack.map(t => <span key={t}>{t}</span>)}</div>}
               <div className="card-links">{p.url && <a href={p.url} target="_blank" rel="noreferrer">Live demo <Icon name="diagonal" size={15}/></a>}{p.repo && <a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a>}
+                {['nexus','attend','gaze','cart'].includes(p.theme) && <button className="details-button" aria-expanded={demo === p.name} onClick={()=>setDemo(demo === p.name ? null : p.name)}>{demo === p.name ? 'Close preview −' : 'Try preview ▶'}</button>}
                 <button className="details-button" aria-expanded={expanded === p.name} onClick={() => setExpanded(expanded === p.name ? null : p.name)}>{expanded === p.name ? 'Less −' : 'Details +'}</button></div>
+              {demo === p.name && <ProjectDemo key={p.name} project={p}/>}
               {expanded === p.name && <div className="project-detail"><b>Project record</b><span>Creator profile · {profile.name}</span>{p.repo && <a href={p.repo} target="_blank" rel="noreferrer">View repository and attribution ↗</a>}</div>}
             </div>
           </motion.article>)}
@@ -233,14 +239,14 @@ function App() {
       <section id="credentials" className="content-section credentials-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">03</span> CREDENTIALS</div><h2>Learning record<span className="accent">.</span></h2></div></div>
         <div className="credential-grid">
-          {profile.certifications.map(c => <article className="about-panel" key={c.title}><div className="panel-label">CERTIFICATE</div><h3>{c.title}</h3><p>{c.organization}</p>{c.url && <a className="credential-link" href={c.url} target="_blank" rel="noreferrer">Verify credential ↗</a>}</article>)}
-          <article className="about-panel credential-placeholder"><div className="panel-label">◇ &nbsp; FREECodeCamp</div><h3>Certification records</h3><p>Verification links can be added here as certificates are confirmed.</p><a className="credential-link" href="https://www.freecodecamp.org/learn/" target="_blank" rel="noreferrer">Visit freeCodeCamp ↗</a></article>
+          {profile.certifications.map(c => <article className="about-panel" key={c.title}><div className="panel-label">CERTIFICATE · {c.date}</div><h3>{c.title}</h3><p>{c.organization}</p>{c.url && <a className="credential-link" href={c.url} target="_blank" rel="noreferrer">Verify credential ↗</a>}</article>)}
         </div>
       </section>
       <section id="contact" className="content-section contact-section">
         <div className="contact-panel reveal"><div className="eyebrow"><span className="section-index">04</span> CONTACT</div><h2>Let’s connect<span className="accent">.</span></h2><p>Find me on GitHub and LinkedIn.</p><div className="hero-actions"><a className="button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal"/></a><a className="button-secondary" href={'https://github.com/' + profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="diagonal"/></a></div></div>
       </section>
     </main>
+    <PortfolioChat/>
     <footer><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
     <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
       <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
