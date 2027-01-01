@@ -8,7 +8,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyIntro from './EnergyIntro';
-import DomainAtmosphere from './DomainAtmosphere';
+import HeroScene from './HeroScene';
 import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
 import './style.css';
@@ -178,7 +178,6 @@ function App() {
     </header>
     <main>
       <section id="top" className="hero">
-        <div className="hero-art" aria-hidden="true"><img src={import.meta.env.BASE_URL + 'energy-field-v3.webp'} alt=""/><DomainAtmosphere expanded={expandedDomain}/></div>
         <div className="hero-atmosphere" aria-hidden="true"/>
         <div className="hero-grid" aria-hidden="true"/>
         <div className="hero-inner">
@@ -194,6 +193,8 @@ function App() {
             </div>
           </div>
           <div className="field-stage domain-stage">
+            <HeroScene expanded={expandedDomain}/>
+            <div className="scene-halo" aria-hidden="true"/>
             <div className="domain-stage-controls">
               <span className="domain-indicator"><i/> {expandedDomain ? 'DOMAIN ACTIVE' : 'DOMAIN STANDBY'}</span>
               <button className="domain-trigger" aria-pressed={expandedDomain} onClick={()=>setExpandedDomain(v=>!v)}>{expandedDomain ? 'Close domain −' : 'Expand domain ↗'}</button>
