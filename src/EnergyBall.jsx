@@ -33,10 +33,13 @@ export default function EnergyBall({ paused }) {
   useEffect(()=>{
     const el=host.current, cv=canvas.current, ctx=cv.getContext('2d');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let w=1,h=1,frame=0,angle=0,last=0,aimX=0,aimY=0,visible=true,finished=false;
+    let w=1,h=1,frame=0,angle=0,last=0,drawn=0,aimX=0,aimY=0,visible=true,finished=false;
+    let slowFrames=0, target=60;
+    const intro=()=>!!document.querySelector('.energy-intro[open]');
+    const visiblePage=()=>document.visibilityState!=='hidden';
     const resize=()=>{
       w=el.clientWidth; h=el.clientHeight;
-      const d=Math.min(devicePixelRatio||1,1.7);
+      const d=Math.min(devicePixelRatio||1,1.35);
       cv.width=w*d; cv.height=h*d; ctx.setTransform(d,0,0,d,0,0);
     };
     const ro=new ResizeObserver(resize); ro.observe(el); resize();
@@ -46,19 +49,25 @@ export default function EnergyBall({ paused }) {
     el.addEventListener('pointermove',move,{passive:true}); el.addEventListener('pointerleave',leave);
     const line=(pts,color,width,glow=0)=>{
       ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.shadowColor=color; ctx.shadowBlur=glow; ctx.stroke(); ctx.shadowBlur=0;
+      if (glow) { ctx.strokeStyle='#309cff20'; ctx.lineWidth=width+4; ctx.stroke(); }
+      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
     };
     const ring=(x,y,rx,ry,rotation,color,width,glow)=>{
       ctx.beginPath(); ctx.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),rotation,0,Math.PI*2);
-      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.shadowColor=color; ctx.shadowBlur=glow; ctx.stroke(); ctx.shadowBlur=0;
+      if (glow) { ctx.strokeStyle='#309cff20'; ctx.lineWidth=width+4; ctx.stroke(); }
+      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
     };
     const draw=ms=>{
       frame=requestAnimationFrame(draw);
-      const dt=Math.min(40,ms-(last||ms)); last=ms;
-      if (!visible) return;
+      const interval=ms-(last||ms); last=ms;
+      if (interval>24 && interval<100) slowFrames++; else slowFrames=Math.max(0,slowFrames-1);
+      if (slowFrames>12) target=30;
+      if (!visible || !visiblePage() || intro() || ms-drawn<1000/target-1) return;
+      if (reduced.matches && drawn && strikeAt.current === -Infinity) return;
+      const dt=Math.min(70,ms-(drawn||ms)); drawn=ms;
       if (!pause.current&&!reduced.matches) angle+=dt*.00045;
       const elapsed=ms-strikeAt.current;
-      const t=Math.max(0,Math.min(1,elapsed/1100));
+      const t=reduced.matches ? 1 : Math.max(0,Math.min(1,elapsed/1100));
       const flight=t<.78 ? Math.pow(t/.78,1.6) : 1;
       const reset=t>=1 ? 0 : 1;
       const p=reset*flight;
@@ -70,16 +79,16 @@ export default function EnergyBall({ paused }) {
       glow.addColorStop(0,'#4fbcff65'); glow.addColorStop(.45,'#197eff30'); glow.addColorStop(1,'#126aff00');
       ctx.fillStyle=glow; ctx.fillRect(x-r*2.5,y-r*2.5,r*5,r*5);
       if (!reduced.matches) {
-        for(let n=0;n<5;n++){
+        for(let n=0;n<4;n++){
           const pts=[];
-          for(let j=0;j<75;j++){
-            const u=j/74, a=u*Math.PI*1.65+angle*(n%2?1:-1)+n*1.25;
+          for(let j=0;j<48;j++){
+            const u=j/47, a=u*Math.PI*1.65+angle*(n%2?1:-1)+n*1.25;
             const rr=r*(1.12+n*.13+.035*Math.sin(j*2+angle*18));
             pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr*(.36+n*.06)+Math.cos(a)*r*.24]);
           }
           line(pts,n%2?'#54caffaa':'#367fff99',n===0?2:1,9);
         }
-        for(let j=0;j<100;j++){
+        for(let j=0;j<64;j++){
           const a=j*2.39996+angle*2, rr=r*(1.05+((j*37)%101)/101*.85);
           ctx.fillStyle=j%3?'#57baffaa':'#a6eaffbb';
           const size=1+j%3*.6;

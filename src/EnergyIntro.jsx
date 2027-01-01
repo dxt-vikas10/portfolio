@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export default function EnergyIntro() {
   const [open, setOpen] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [lite] = useState(() => window.innerWidth < 700 || navigator.connection?.saveData);
   const dialog = useRef(null);
   const video = useRef(null);
   const close = () => setOpen(false);
@@ -16,13 +17,13 @@ export default function EnergyIntro() {
     modal?.showModal();
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timeout = setTimeout(close, 9500);
+    const timeout = setTimeout(close, 8500);
     video.current?.play().catch(() => {});
     return () => { clearTimeout(timeout); modal?.close(); document.body.style.overflow = old; };
   }, [open]);
   if (!open) return null;
   return <dialog ref={dialog} className="energy-intro" aria-label="Portfolio opening animation" onCancel={e => { e.preventDefault(); close(); }}>
-    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + 'energy-intro.mp4'} muted autoPlay playsInline onEnded={close} onError={close}/>
+    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + (lite ? 'energy-intro-lite.mp4' : 'energy-intro.mp4')} muted autoPlay playsInline onEnded={close} onError={close}/>
     <div className="intro-overlay" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong>VD<span>.</span></strong><small>INITIALIZING DIGITAL SPACE</small></div>
     <button autoFocus className="intro-skip" onClick={close}>Skip intro ↗</button>
   </dialog>;
