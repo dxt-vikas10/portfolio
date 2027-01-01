@@ -61,6 +61,14 @@ function App() {
   const root = useRef(null), dialog = useRef(null), search = useRef(null);
   const reduce = useReducedMotion();
   const [introActive, setIntroActive] = useState(true);
+  useEffect(() => {
+    // Mobile browsers can restore a finished page from the back/forward cache.
+    const onPageShow = event => {
+      if (event.persisted) setIntroActive(true);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const [active, setActive] = useState('top');
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState('');

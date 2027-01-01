@@ -9,6 +9,7 @@ export default function EnergyIntro({ onComplete }) {
   const dialog = useRef(null);
   const video = useRef(null);
   const title = useRef(null);
+  const visiblePlayback = useRef(false);
 
   const play = (retry = false) => {
     const el = video.current;
@@ -36,6 +37,30 @@ export default function EnergyIntro({ onComplete }) {
     return () => { animation?.revert(); clearTimeout(wait); modal?.close(); document.body.style.overflow = old; };
   }, [reduced]);
 
+  useLayoutEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    const visibility = () => {
+      if (document.hidden) {
+        el.pause();
+      } else if (el.ended) {
+        visiblePlayback.current = false;
+        el.currentTime = 0;
+        play(true);
+      } else if (!reduced && el.paused && !el.ended) {
+        play(true);
+      }
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [reduced]);
+
+  const finish = () => {
+    const el = video.current;
+    if (document.hidden || !visiblePlayback.current) return;
+    onComplete();
+  };
+
   const base = import.meta.env.BASE_URL;
   const source = mobile ? 'energy-cinema-mobile-v7.mp4' : saveData ? 'energy-cinema-lite-v6.mp4' : 'energy-cinema-v6.mp4';
   const poster = mobile ? 'energy-mobile-poster-v6.jpg' : 'energy-cinema-poster-v6.jpg';
@@ -43,9 +68,9 @@ export default function EnergyIntro({ onComplete }) {
     onCancel={e => { e.preventDefault(); onComplete(); }}>
     <video ref={video} className="energy-video" src={base + source} poster={base + poster}
       muted autoPlay={!reduced} playsInline preload={reduced ? 'none' : 'auto'}
-      onPlaying={() => setStatus('playing')}
+      onPlaying={() => { if (!document.hidden) visiblePlayback.current = true; setStatus('playing'); }}
       onWaiting={() => setStatus(s => s === 'playing' ? 'waiting' : s)}
-      onEnded={onComplete} onError={() => setStatus('error')}/>
+      onEnded={finish} onError={() => setStatus('error')}/>
     <div className="intro-overlay" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong ref={title}>~DXT <span>DOMAIN</span></strong><small>DOMAIN EXPANSION</small></div>
     {['paused', 'blocked', 'waiting', 'error'].includes(status) &&
       <button className="intro-play" onClick={() => play(true)}>{status === 'error' ? 'Retry video' : 'Play animation'} ▶</button>}
