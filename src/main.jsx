@@ -219,7 +219,7 @@ function App() {
             </div>
           </div>
         </div>
-        <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
+        <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><button className="intro-replay" onClick={() => window.dispatchEvent(new Event('replay-energy-intro'))}>Play intro ▶</button><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
       </section>
       <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
       <GazeLink/>

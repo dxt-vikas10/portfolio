@@ -268,7 +268,7 @@ footer { gap: 12px; flex-wrap: wrap; }
   .project-card:hover::after, .about-panel:hover::after, .contact-panel:hover::after { opacity: 1; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .pixel-cursor, .energy-intro { display: none; }
+  .pixel-cursor { display: none; }
 }
 .energy-intro { margin: 0; padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; color: #fff; }
 .energy-intro::backdrop { background: #090d12; }
@@ -474,3 +474,5 @@ EOF
 @media(max-width:680px) {
   .energy-intro .energy-video { object-fit:cover; object-position:center; }
 }
+
+.intro-replay { border:0; background:none; color:var(--accent); font:11px var(--mono); padding:8px; }
