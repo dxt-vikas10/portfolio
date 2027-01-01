@@ -2,7 +2,7 @@ import { animate } from 'animejs';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
 export default function EnergyIntro({ onComplete }) {
-  const [mobile] = useState(() => matchMedia('(max-width: 680px)').matches);
+  const [mobile] = useState(() => matchMedia('(max-width: 900px) and (orientation: portrait)').matches);
   const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [saveData] = useState(() => !!navigator.connection?.saveData);
   const [status, setStatus] = useState(reduced ? 'paused' : 'loading');
@@ -10,6 +10,7 @@ export default function EnergyIntro({ onComplete }) {
   const video = useRef(null);
   const title = useRef(null);
   const overlay = useRef(null);
+  const progress = useRef(null);
   const requestedPlay = useRef(!reduced);
   const visiblePlayback = useRef(false);
 
@@ -67,8 +68,8 @@ export default function EnergyIntro({ onComplete }) {
   };
 
   const base = import.meta.env.BASE_URL;
-  const source = mobile ? 'energy-cinema-mobile-v7.mp4' : saveData ? 'energy-cinema-lite-v6.mp4' : 'energy-cinema-v6.mp4';
-  const poster = mobile ? 'energy-mobile-poster-v6.jpg' : 'energy-cinema-poster-v6.jpg';
+  const source = mobile ? 'energy-cinema-mobile-v8.mp4' : saveData ? 'energy-cinema-lite-v6.mp4' : 'energy-cinema-v6.mp4';
+  const poster = mobile ? 'energy-mobile-poster-v8.jpg' : 'energy-cinema-poster-v6.jpg';
   return <dialog ref={dialog} className="energy-intro" aria-label="Portfolio opening animation"
     onCancel={e => { e.preventDefault(); onComplete(); }}>
     <video ref={video} className="energy-video" src={base + source} poster={base + poster}
@@ -84,10 +85,12 @@ export default function EnergyIntro({ onComplete }) {
         // Let the full-screen animation fill the frame before the title appears.
         const opacity = Math.max(0, Math.min(1, (el.currentTime - (el.duration - 2)) / .7));
         if (overlay.current) overlay.current.style.opacity = String(opacity);
+        if (progress.current) progress.current.style.transform = 'scaleX(' + (el.currentTime / el.duration) + ')';
       }}
       onPlaying={() => { if (!document.hidden) visiblePlayback.current = true; setStatus('playing'); }}
       onWaiting={() => setStatus(s => s === 'playing' ? 'waiting' : s)}
       onEnded={finish} onError={() => setStatus('error')}/>
+    {mobile && <div className="intro-progress" aria-hidden="true"><i ref={progress}/></div>}
     <div ref={overlay} className="intro-overlay intro-video-title" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong ref={title}>~DXT <span>DOMAIN</span></strong><small>DOMAIN EXPANSION</small></div>
     {status === 'loading' && <div className="intro-loading" role="status">Loading animation…</div>}
     {['paused', 'blocked', 'waiting', 'error'].includes(status) &&

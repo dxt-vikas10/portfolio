@@ -483,3 +483,24 @@ EOF
 .energy-intro .energy-video { inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
 .energy-intro .intro-video-title { opacity:0; }
 .intro-loading { position:absolute; z-index:3; bottom:10%; left:50%; transform:translateX(-50%); color:#e2dcf5; font:11px var(--mono); white-space:nowrap; }
+
+/* Portrait phones keep the animation and controls inside the safe viewport. */
+.intro-progress { display:none; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .energy-intro { width:100%; height:100vh; height:100dvh; }
+  .energy-intro .energy-video { object-fit:cover; object-position:50% 50%; }
+  .energy-intro .intro-overlay { top:auto; bottom:calc(16% + env(safe-area-inset-bottom, 0px)); left:max(20px, env(safe-area-inset-left, 0px)); }
+  .energy-intro .intro-overlay strong { font-size:clamp(32px, 9vw, 70px); }
+  .energy-intro .intro-skip { right:max(16px, env(safe-area-inset-right, 0px)); bottom:max(20px, env(safe-area-inset-bottom, 0px)); min-height:44px; z-index:4; }
+  .energy-intro .intro-play, .intro-loading { bottom:calc(9% + env(safe-area-inset-bottom, 0px)); }
+  .intro-progress { display:block; position:absolute; z-index:3; left:16px; right:16px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); height:2px; background:#ffffff25; overflow:hidden; }
+  .intro-progress i { display:block; width:100%; height:100%; background:linear-gradient(90deg,#55aaff,#c780ff,#ff5177); transform:scaleX(0); transform-origin:left; transition:transform .25s linear; }
+}
+@media (max-width: 680px) {
+  .site-header { padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  .domain-stage-controls .domain-trigger { min-height:44px; }
+  footer { flex-wrap:wrap; gap:12px; padding-bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-progress i { transition:none; }
+}
