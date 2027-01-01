@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { profile } from './profile';
 
 export default function PortfolioChat() {
@@ -6,6 +7,7 @@ export default function PortfolioChat() {
   const [input,setInput]=useState('');
   const [messages,setMessages]=useState([{from:'guide',text:'Hi! Ask me about projects, skills or certificates.'}]);
   const end=useRef(null);
+  const [messagesRef]=useAutoAnimate({duration:220});
   useEffect(()=>{if(open) end.current?.scrollIntoView({block:'nearest'});},[messages,open]);
   const projects=[...profile.featured,...profile.practice];
   function answer(q) {
@@ -25,7 +27,7 @@ export default function PortfolioChat() {
   return <aside className="portfolio-chat">
     {open && <section className="chat-panel" aria-label="Portfolio guide">
       <header><strong>Portfolio guide</strong><button onClick={()=>setOpen(false)} aria-label="Close chat">×</button></header>
-      <div className="chat-messages" aria-live="polite">{messages.map((m,i)=><div className={'chat-message '+m.from} key={i}>{m.text}</div>)}<div ref={end}/></div>
+      <div className="chat-messages" ref={messagesRef} aria-live="polite">{messages.map((m,i)=><div className={'chat-message '+m.from} key={i}>{m.text}</div>)}<div ref={end}/></div>
       <div className="chat-suggestions">{['Projects','Skills','Certificates'].map(q=><button key={q} onClick={()=>send(q)}>{q}</button>)}</div>
       <form onSubmit={e=>{e.preventDefault();send(input);}}><input aria-label="Ask portfolio guide" placeholder="Ask a question…" value={input} maxLength={300} onChange={e=>setInput(e.target.value)}/><button type="submit">Send</button></form>
       <small>Local guide · Answers from portfolio data</small>

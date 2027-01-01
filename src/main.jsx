@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import gsap from 'gsap';
@@ -12,10 +13,14 @@ import HeroScene from './HeroScene';
 import ProjectDemo from './ProjectDemo';
 import PortfolioChat from './PortfolioChat';
 import CinematicAtmosphere from './CinematicAtmosphere';
+import AnimatedNumber from './AnimatedNumber';
+import ShimmerLink from './ShimmerLink';
+import { useSpring, animated } from '@react-spring/web';
 import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
 import './style.css';
 
+const RiveLab = lazy(() => import('./RiveLab'));
 gsap.registerPlugin(ScrollTrigger);
 const sections = [
   { id: 'top', label: 'Overview', number: '00' },
@@ -75,6 +80,8 @@ function App() {
   const [projectQuery, setProjectQuery] = useState('');
   const [expanded, setExpanded] = useState(null);
   const [demo, setDemo] = useState(null);
+  const [motionLab, setMotionLab] = useState(false);
+  const [springStyle, springApi] = useSpring(() => ({scale:1, config:{tension:220,friction:18}}));
   useEffect(() => {
     try { localStorage.setItem('pixel-cursor', cursorEnabled ? 'on' : 'off'); } catch {}
   }, [cursorEnabled]);
@@ -194,7 +201,7 @@ function App() {
               <p>{profile.tagline}<br/><span>Creative frontend · Python · AI experiments</span></p>
             </div>
             <div className="hero-actions intro-line">
-              <motion.a whileHover={reduce ? {} : { y: -3 }} whileTap={{ scale: .97 }} className="button-primary" href="#work" onClick={e => { e.preventDefault(); go('work'); }}>Explore projects <Icon name="arrow"/></motion.a>
+              <ShimmerLink href="#work" onClick={e => { e.preventDefault(); go('work'); }}>Explore projects <Icon name="arrow"/></ShimmerLink>
               <a className="button-secondary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal" size={16}/></a>
             </div>
           </div>
@@ -203,7 +210,7 @@ function App() {
             <div className="scene-halo" aria-hidden="true"/>
             <div className="domain-stage-controls">
               <span className="domain-indicator"><i/> {expandedDomain ? 'DOMAIN ACTIVE' : 'DOMAIN STANDBY'}</span>
-              <button className="domain-trigger" aria-pressed={expandedDomain} onClick={()=>setExpandedDomain(v=>!v)}>{expandedDomain ? 'Close domain −' : 'Expand domain ↗'}</button>
+              <animated.button className="domain-trigger" style={reduce?{}:springStyle} onPointerDown={()=>springApi.start({scale:.96,immediate:!!reduce})} onPointerUp={()=>springApi.start({scale:1,immediate:!!reduce})} onPointerLeave={()=>springApi.start({scale:1,immediate:!!reduce})} aria-pressed={expandedDomain} onClick={()=>setExpandedDomain(v=>!v)}>{expandedDomain ? 'Close domain −' : 'Expand domain ↗'}</animated.button>
             </div>
           </div>
         </div>
@@ -215,7 +222,7 @@ function App() {
           <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => { setTab(t); setProjectQuery(''); }}>{t === 'GitHub' ? 'All projects' : t}</button>)}</div>
         </div>
         <div className="archive-tools">
-          <p className="feed-status">{projects.length} projects · {feed === 'Synced' ? 'GitHub synced' : feed === 'Loading' ? 'Syncing GitHub…' : 'Curated archive available'}</p>
+          <p className="feed-status"><AnimatedNumber value={projects.length}/> projects · {feed === 'Synced' ? 'GitHub synced' : feed === 'Loading' ? 'Syncing GitHub…' : 'Curated archive available'}</p>
           <input aria-label="Search projects" placeholder="Search projects…" value={projectQuery} onChange={e => setProjectQuery(e.target.value)}/>
         </div>
         <div className="project-grid">
@@ -249,7 +256,8 @@ function App() {
       </section>
     </main>
     <PortfolioChat/>
-    <footer><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
+    {motionLab && <section className="content-section"><div className="about-panel"><Suspense fallback={<p>Loading motion preview…</p>}><RiveLab/></Suspense></div></section>}
+    <footer><button aria-expanded={motionLab} onClick={()=>setMotionLab(v=>!v)}>{motionLab?'Close motion preview':'Rive motion preview'}</button><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
     <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
       <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
         <input ref={search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sections…" onKeyDown={e => { if (e.key === 'Enter' && matches[0]) matches[0].run(); }}/>

@@ -404,3 +404,16 @@ footer { gap: 12px; flex-wrap: wrap; }
 .energy-intro .intro-overlay small { color:#ffc0a6; }
 @keyframes domain-vignette { 0% {opacity:0;transform:scale(1.1)} 35% {opacity:1} 80% {opacity:1} 100% {opacity:0;transform:scale(1)} }
 @media(prefers-reduced-motion:reduce) { .energy-intro::before { animation:none; } }
+
+/* Magic UI inspired shimmer perimeter, adapted for the project link. */
+.shimmer-link { position:relative; isolation:isolate; overflow:hidden; border-color:transparent; }
+.shimmer-link::before { content:''; position:absolute; z-index:-2; width:200%; aspect-ratio:1; background:conic-gradient(transparent 0deg 265deg,#fff 285deg,transparent 310deg); animation:shimmer-spin 3s linear infinite; }
+.shimmer-link::after { content:''; position:absolute; inset:1px; z-index:-1; border-radius:10px; background:linear-gradient(110deg,#c5b4ff,#9cafff); }
+.shimmer-link span { display:contents; }
+@keyframes shimmer-spin { to { transform:rotate(360deg); } }
+.rive-canvas { width:min(100%,420px); height:240px; }
+@media(prefers-reduced-motion:reduce) {
+  .shimmer-link::before { animation:none; }
+  .energy-intro .intro-overlay strong { animation:none; }
+}
+.energy-intro .intro-overlay strong { animation:none; }
