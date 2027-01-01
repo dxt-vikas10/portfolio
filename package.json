@@ -10,11 +10,14 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
     "@fontsource-variable/space-grotesk": "^6.0.2",
     "@fontsource/ibm-plex-mono": "^6.0.2",
     "@formkit/auto-animate": "^0.11.0",
     "@react-spring/web": "^10.1.2",
     "@rive-app/react-canvas": "^4.45.0",
+    "@stylexjs/stylex": "^0.19.2",
     "@vitejs/plugin-react": "^4.3.4",
     "animejs": "^5.1.0",
     "gsap": "^3.12.7",
