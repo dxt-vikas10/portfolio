@@ -8,6 +8,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyBall from './EnergyBall';
+import DomainAtmosphere from './DomainAtmosphere';
 import PuzzleCursor from './PuzzleCursor';
 import EnergyIntro from './EnergyIntro';
 import { profile } from './profile';
@@ -61,6 +62,12 @@ function App() {
   const [progress, setProgress] = useState(0);
   const [menu, setMenu] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [expandedDomain, setExpandedDomain] = useState(false);
+  useEffect(() => {
+    const escape = e => { if (e.key === 'Escape') setExpandedDomain(false); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, []);
   const [cursorEnabled, setCursorEnabled] = useState(() => {
     try { return localStorage.getItem('pixel-cursor') !== 'off'; } catch { return true; }
   });
@@ -148,7 +155,7 @@ function App() {
     .filter(p => (p.name + ' ' + p.tag + ' ' + p.description).toLowerCase().includes(projectQuery.toLowerCase().trim()));
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
-  return <div className="app" ref={root}>
+  return <div className={expandedDomain ? "app domain-active" : "app"} ref={root}>
     <EnergyIntro/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
@@ -167,6 +174,7 @@ function App() {
     </header>
     <main>
       <section id="top" className="hero">
+        <div className="hero-art" aria-hidden="true"><img src={import.meta.env.BASE_URL + 'domain-visual.webp'} alt=""/><DomainAtmosphere expanded={expandedDomain}/></div>
         <div className="hero-atmosphere" aria-hidden="true"/>
         <div className="hero-grid" aria-hidden="true"/>
         <div className="hero-inner">
@@ -181,13 +189,11 @@ function App() {
               <a className="button-secondary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal" size={16}/></a>
             </div>
           </div>
-          <div className="field-stage">
-            <div className="field-halo"/>
-            <div className="field-orbit orbit-one"/><div className="field-orbit orbit-two"/>
-            <EnergyBall paused={paused}/>
-            <div className="field-label field-label-top"><span className="tiny-cross">+</span> BLUE ENERGY / STRIKE</div>
-            <div className="field-label field-label-bottom"><span>FIG. 01 / BALL</span><button className="field-toggle" aria-pressed={paused} onClick={() => setPaused(p => !p)}>{paused ? '▶ Resume motion' : 'Ⅱ Pause motion'}</button></div>
-            <div className="field-axis">X / Y / Z</div>
+          <div className="field-stage domain-stage">
+            <div className="domain-stage-controls">
+              <span className="domain-indicator"><i/> {expandedDomain ? 'DOMAIN ACTIVE' : 'DOMAIN STANDBY'}</span>
+              <button className="domain-trigger" aria-pressed={expandedDomain} onClick={()=>setExpandedDomain(v=>!v)}>{expandedDomain ? 'Close domain −' : 'Expand domain ↗'}</button>
+            </div>
           </div>
         </div>
         <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
@@ -218,6 +224,11 @@ function App() {
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">02</span> PROFILE</div><h2>Behind the code<span className="accent">.</span></h2></div></div>
         <div className="about-grid reveal"><div className="about-panel"><div className="panel-label"><Icon name="code"/> ABOUT ME</div><p>{profile.intro}</p><div className="skill-tags">{profile.skills.map(s => <span key={s}>{s}</span>)}</div></div>
           <div className="about-panel education-panel"><div className="panel-label">◇ &nbsp; EDUCATION</div>{profile.education.map(e => <div key={e.title}><h3>{e.title}</h3><p>{e.organization}</p><span className="education-period">{e.period}</span></div>)}</div></div>
+      </section>
+      <section className="content-section ball-section">
+        <div className="section-top"><div><div className="eyebrow"><span className="section-index">LAB</span> INTERACTION</div><h2>Energy strike<span className="accent">.</span></h2></div>
+          <button className="button-secondary" aria-pressed={paused} onClick={()=>setPaused(v=>!v)}>{paused?'Resume motion':'Pause motion'}</button></div>
+        <div className="ball-lab"><EnergyBall paused={paused}/></div>
       </section>
       <section id="credentials" className="content-section credentials-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">03</span> CREDENTIALS</div><h2>Learning record<span className="accent">.</span></h2></div></div>
