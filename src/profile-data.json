@@ -89,6 +89,20 @@
         "CSS",
         "JavaScript"
       ]
+    },
+    {
+      "name": "Interactive Developer Portfolio",
+      "description": "My responsive developer portfolio featuring animated energy intros, interactive project previews, a pixel cursor, and a searchable GitHub project archive.",
+      "url": "https://dxt-vikas10.github.io/portfolio/",
+      "repo": "https://github.com/dxt-vikas10/portfolio",
+      "tag": "WEB · CREATIVE DEVELOPMENT",
+      "theme": "portfolio",
+      "stack": [
+        "React",
+        "Vite",
+        "GSAP",
+        "JavaScript"
+      ]
     }
   ],
   "practice": [
