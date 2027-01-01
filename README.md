@@ -23,7 +23,7 @@ LinkedIn does not provide unrestricted access to a member's full profile, experi
 
 1. Copy `.env.example` to `.env` and enter your app's client ID and secret.
 2. Register `http://localhost:3001/auth/linkedin/callback` as an authorized redirect URL in the LinkedIn developer app.
-3. Start `npm run server` and open http://localhost:3001/auth/linkedin in your browser. Authorize your own account.
+3. Start `npm run server`, sign in at http://localhost:3001/studio, and select Connect LinkedIn. Authorize your own account.
 4. The token is stored locally in `.secrets/linkedin.json` with restricted permissions. Repeat authorization when it expires.
 
 Only the returned name and picture are exposed by the profile API. Other details remain in `src/profile.js` until you supply them or obtain access to appropriate approved LinkedIn APIs. Never commit credentials or tokens. The OAuth setup routes are local-only. For deployment, use a persistent secure secret store and an HTTPS server, and keep owner authorization endpoints private. The bundled server binds to loopback for local use.
@@ -61,7 +61,7 @@ requires a fresh preview.
 For optional public LinkedIn posts, enable OpenID Connect and Share on
 LinkedIn in your developer app, set the LinkedIn client credentials and
 `LINKEDIN_SHARE_ENABLED=true`, register the redirect URI from the example,
-and visit http://localhost:3001/auth/linkedin to authorize. Reconnect after
+and sign in to Studio to connect LinkedIn. Reconnect after
 expiry. Review and separately confirm the draft before publishing. LinkedIn
 profile fields still require edits on LinkedIn. No post is published by a
 GitHub commit alone. The studio has not been tested against your credentials.
@@ -84,3 +84,23 @@ GitHub. The public portfolio has a separate read-only visitor guide.
 LinkedIn posting remains a separate, explicitly confirmed action with the
 LinkedIn authorization described above. LinkedIn profile fields are edited
 on LinkedIn itself.
+
+## Studio security
+
+Open `http://localhost:3001/studio` and sign in with the temporary owner key
+printed in the server terminal. For a persistent key, set a long random
+`STUDIO_OWNER_KEY` in the local `.env` and restart. Never share the key or
+commit it. Sessions expire after one hour. Sign out when finished.
+
+The server binds to loopback and validates the local host, request origin,
+session and CSRF token. LinkedIn authorization starts from an authenticated
+Studio session and uses a single-use, expiring state. The callback address
+must match the Studio host and port. Certificate files use a base64 Git blob
+before the profile and file are committed together.
+
+These controls do not protect a compromised local computer. Public
+repository contents and browser assets remain copyable. See LICENSE for
+ownership terms. Review uploaded certificates for personal information
+before publishing them.
+
+Run security regression tests with `npm run test:security`.
