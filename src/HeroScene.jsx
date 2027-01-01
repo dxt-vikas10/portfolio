@@ -35,6 +35,81 @@ void main() {
   gl_FragColor = vec4(col, .78 + .20*fresnel);
 }`;
 
+// Project the same 3D geometry onto Canvas when WebGL is unavailable.
+function mountCanvasScene(el, power, reduced) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+  el.appendChild(canvas);
+  const geometry = new THREE.TorusKnotGeometry(1.02, .33, 128, 20, 2, 3);
+  const pos = geometry.attributes.position, normal = geometry.attributes.normal;
+  const indices = geometry.index.array;
+  const vertices = Array.from({length:pos.count}, () => ({x:0,y:0,z:0,n:0}));
+  const point = new THREE.Vector3(), n = new THREE.Vector3();
+  const rotation = new THREE.Matrix4(), euler = new THREE.Euler();
+  const faces = [];
+  let w=1,h=1, frame=0,last=0,visible=true,px=0,py=0,rx=0,ry=0;
+  const resize=() => {
+    w=el.clientWidth || 1; h=el.clientHeight || 1;
+    const d=Math.min(devicePixelRatio || 1, 1.5);
+    canvas.width=w*d; canvas.height=h*d;
+    canvas.style.width=w+'px'; canvas.style.height=h+'px';
+    ctx.setTransform(d,0,0,d,0,0);
+  };
+  const ro=new ResizeObserver(resize); ro.observe(el); resize();
+  const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;}); io.observe(el);
+  const move=e=>{px=(e.clientX/innerWidth-.5)*.55; py=(e.clientY/innerHeight-.5)*.4;};
+  window.addEventListener('pointermove',move,{passive:true});
+  const draw=ms=>{
+    frame=requestAnimationFrame(draw);
+    if (!visible || document.hidden || ms-last<40) return;
+    last=ms;
+    const t=reduced.matches?0:ms*.001;
+    rx+=((reduced.matches?0:py)-rx)*.1; ry+=((reduced.matches?0:px)-ry)*.1;
+    euler.set(.35+rx+Math.sin(t*.35)*.12,-.35+ry+Math.sin(t*.27)*.25,-.22+t*.055);
+    rotation.makeRotationFromEuler(euler);
+    const scale=Math.min(w,h)*.39*(power.current?1.07:1);
+    for(let i=0;i<pos.count;i++){
+      point.fromBufferAttribute(pos,i);
+      const flow=Math.sin(point.x*4+t*1.1+Math.sin(point.y*5))*.045;
+      point.addScaledVector(n.fromBufferAttribute(normal,i),flow).applyMatrix4(rotation);
+      n.fromBufferAttribute(normal,i).transformDirection(rotation);
+      const perspective=5.8/(5.8-point.z);
+      const v=vertices[i];
+      v.x=w/2+point.x*scale*perspective;
+      v.y=h/2-point.y*scale*perspective;
+      v.z=point.z; v.n=n.x*(-.4)+n.y*.55+n.z*.72;
+    }
+    faces.length=0;
+    for(let i=0;i<indices.length;i+=3){
+      const a=vertices[indices[i]], b=vertices[indices[i+1]], c=vertices[indices[i+2]];
+      faces.push({a,b,c,z:(a.z+b.z+c.z)/3});
+    }
+    faces.sort((a,b)=>a.z-b.z);
+    ctx.clearRect(0,0,w,h);
+    for(const {a,b,c,z} of faces){
+      const light=Math.max(0,(a.n+b.n+c.n)/3);
+      const mix=.5+.5*Math.sin((a.x/w)*12+(a.y/h)*8+t*.8);
+      const rim=Math.pow(1-Math.abs((a.n+b.n+c.n)/3),2);
+      const l=.30+.68*light+.22*rim;
+      const color='rgb('+Math.min(255,Math.round((55+110*mix)*l+35*rim))+','+
+        Math.min(255,Math.round((110-55*mix)*l+42*rim))+','+
+        Math.min(255,Math.round(255*l+35*rim))+')';
+      ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineWidth=.7;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(155,145,255,.65)';
+    for(let i=0;i<160;i++){
+      const a=i*2.399963+t*.08, r=scale*(1.15+((i*73)%97)/97*.6);
+      ctx.fillRect(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r*.76,1.5,1.5);
+    }
+  };
+  frame=requestAnimationFrame(draw);
+  return ()=>{cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+    window.removeEventListener('pointermove',move); geometry.dispose(); canvas.remove();};
+}
+
 export default function HeroScene({ expanded = false }) {
   const host = useRef(null);
   const power = useRef(expanded);
@@ -46,8 +121,7 @@ export default function HeroScene({ expanded = false }) {
     try {
       renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'high-performance'});
     } catch {
-      el.classList.add('scene-fallback');
-      return () => el.classList.remove('scene-fallback');
+      return mountCanvasScene(el, power, reduced);
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
