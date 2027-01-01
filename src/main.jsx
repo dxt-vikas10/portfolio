@@ -13,6 +13,16 @@ gsap.registerPlugin(ScrollTrigger);
 function Arrow({ diagonal = false }) {
   return <span aria-hidden="true" className="arrow">{diagonal ? '↗' : '→'}</span>;
 }
+function ProfileTimeline({ number, title, entries }) {
+  if (!entries?.length) return null;
+  return <section className="section profile-timeline">
+    <div className="section-heading reveal"><div><div className="eyebrow"><span className="index">{number}</span> PROFILE</div><h2>{title}<span className="accent">.</span></h2></div></div>
+    <div className="timeline-list">{entries.map((entry, i) => <article className="timeline-entry" key={i}>
+      <div className="project-tag">{entry.period}</div>
+      <div><h3>{entry.title}</h3><p className="timeline-org">{entry.organization}</p>{entry.description && <p>{entry.description}</p>}</div>
+    </article>)}</div>
+  </section>;
+}
 function App() {
   const root = useRef(null);
   const reduce = useReducedMotion();
@@ -61,6 +71,12 @@ function App() {
   }, [reduce]);
   const displayName = liveProfile?.name || profile.name;
   const nameParts = displayName.trim().split(/\s+/);
+  const timelineSections = [
+    { title: 'Experience', entries: profile.experience },
+    { title: 'Education', entries: profile.education },
+    { title: 'Certifications', entries: profile.certifications }
+  ].filter(section => section.entries?.length);
+  const sectionNumber = n => String(n).padStart(2, '0');
   const projects = filter === 'Featured' ? profile.featured : repos.map(r => ({
     name: r.name, description: r.description || 'GitHub repository', url: r.html_url, tag: r.language || 'REPOSITORY'
   }));
@@ -104,8 +120,9 @@ function App() {
         <div className="section-heading reveal"><div><div className="eyebrow"><span className="index">02</span> ABOUT</div><h2>Behind the work<span className="accent">.</span></h2></div></div>
         <div className="about-content reveal">{liveProfile?.picture && <img className="profile-photo" src={liveProfile.picture} alt="" />}<p>{profile.intro}</p><div className="skills">{profile.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>
       </section>
+      {timelineSections.map((section, i) => <ProfileTimeline key={section.title} number={sectionNumber(i + 3)} {...section} />)}
       <section className="contact section" id="contact">
-        <div className="eyebrow"><span className="index">03</span> CONTACT</div>
+        <div className="eyebrow"><span className="index">{sectionNumber(3 + timelineSections.length)}</span> CONTACT</div>
         <h2>Let’s connect<span className="accent">.</span></h2>
         <a className="primary" href={profile.linkedin} target="_blank" rel="noreferrer">Find me on LinkedIn <Arrow diagonal /></a>
       </section>
