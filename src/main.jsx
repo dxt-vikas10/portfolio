@@ -9,10 +9,9 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyIntro from './EnergyIntro';
-import HeroScene from './HeroScene';
+import EnergyVideo from './EnergyVideo';
 import ProjectDemo from './ProjectDemo';
 import PortfolioChat from './PortfolioChat';
-import CinematicAtmosphere from './CinematicAtmosphere';
 import AnimatedNumber from './AnimatedNumber';
 import ShimmerLink from './ShimmerLink';
 import { useSpring, animated } from '@react-spring/web';
@@ -70,6 +69,12 @@ function App() {
   const frameOpacity = useTransform(scrollYProgress, [0, 1], [.65, .90]);
   const [menu, setMenu] = useState(false);
   const [expandedDomain, setExpandedDomain] = useState(false);
+  const [videoPaused, setVideoPaused] = useState(() => {
+    try { return localStorage.getItem('energy-video') === 'off'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('energy-video', videoPaused ? 'off' : 'on'); } catch {}
+  }, [videoPaused]);
   useEffect(() => {
     const escape = e => { if (e.key === 'Escape') setExpandedDomain(false); };
     window.addEventListener('keydown', escape);
@@ -166,7 +171,7 @@ function App() {
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
   return <div className={expandedDomain ? "app domain-active" : "app"} ref={root}>
-    <CinematicAtmosphere/>
+    <EnergyVideo ambient paused={videoPaused || !!reduce}/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
     <motion.div className="viewport-frame" aria-hidden="true"
       initial={false} style={{ opacity: reduce ? 0.45 : frameOpacity }}>
@@ -204,7 +209,7 @@ function App() {
             </div>
           </div>
           <div className="field-stage domain-stage">
-            <HeroScene expanded={expandedDomain}/>
+            <EnergyVideo expanded={expandedDomain} paused={videoPaused || !!reduce}/>
             <div className="scene-halo" aria-hidden="true"/>
             <div className="domain-stage-controls">
               <span className="domain-indicator"><i/> {expandedDomain ? 'DOMAIN ACTIVE' : 'DOMAIN STANDBY'}</span>
@@ -255,7 +260,7 @@ function App() {
     </main>
     <PortfolioChat/>
     {motionLab && <section className="content-section"><div className="about-panel"><Suspense fallback={<p>Loading motion preview…</p>}><RiveLab/></Suspense></div></section>}
-    <footer><button aria-expanded={motionLab} onClick={()=>setMotionLab(v=>!v)}>{motionLab?'Close motion preview':'Rive motion preview'}</button><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
+    <footer><button aria-pressed={videoPaused} onClick={()=>setVideoPaused(v=>!v)}>{videoPaused?'Resume energy video':'Pause energy video'}</button><button aria-expanded={motionLab} onClick={()=>setMotionLab(v=>!v)}>{motionLab?'Close motion preview':'Rive motion preview'}</button><span>© {new Date().getFullYear()} {profile.name} · All rights reserved unless stated otherwise</span><button aria-pressed={cursorEnabled} onClick={() => setCursorEnabled(v => !v)}>Pixel cursor {cursorEnabled ? 'on' : 'off'}</button><button onClick={() => go('top')}>Back to top ↑</button></footer>
     <dialog ref={dialog} className="palette" onClose={() => setPalette(false)} onClick={e => { if (e.target === dialog.current) setPalette(false); }}>
       <div className="palette-inner"><div className="palette-head"><Icon name="command"/><span>Navigate portfolio</span><button onClick={() => setPalette(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
         <input ref={search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sections…" onKeyDown={e => { if (e.key === 'Enter' && matches[0]) matches[0].run(); }}/>
