@@ -207,6 +207,7 @@ function App() {
             <div className="hero-actions intro-line">
               <ShimmerLink href="#work" onClick={e => { e.preventDefault(); go('work'); }}>Explore projects <Icon name="arrow"/></ShimmerLink>
               <a className="button-secondary" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <Icon name="diagonal" size={16}/></a>
+              <a className="button-secondary" href={import.meta.env.BASE_URL + "portfolio-showcase.pdf"} target="_blank" rel="noreferrer">Portfolio deck <Icon name="diagonal" size={16}/></a>
             </div>
           </div>
           <div className="field-stage domain-stage">
