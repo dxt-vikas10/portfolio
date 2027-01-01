@@ -60,6 +60,7 @@ function ProjectVisual({ theme, index }) {
 function App() {
   const root = useRef(null), dialog = useRef(null), search = useRef(null);
   const reduce = useReducedMotion();
+  const [introActive, setIntroActive] = useState(true);
   const [active, setActive] = useState('top');
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState('');
@@ -122,6 +123,7 @@ function App() {
     else if (dialog.current?.open) dialog.current.close();
   }, [palette]);
   useEffect(() => {
+    if (introActive) return;
     let lenis;
     const tick = time => lenis?.raf(time * 1000);
     if (!reduce) {
@@ -141,9 +143,9 @@ function App() {
       }));
     }, root);
     return () => { context.revert(); gsap.ticker.remove(tick); lenis?.destroy(); };
-  }, [reduce]);
+  }, [reduce, introActive]);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || introActive) return;
     const move = e => {
       const card = e.target.closest('.project-card, .about-panel, .contact-panel');
       if (!card) return;
@@ -153,7 +155,7 @@ function App() {
     };
     window.addEventListener('pointermove', move, { passive: true });
     return () => window.removeEventListener('pointermove', move);
-  }, [reduce]);
+  }, [reduce, introActive]);
   const go = id => {
     setPalette(false); setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
@@ -171,6 +173,10 @@ function App() {
     .filter(p => (p.name + ' ' + p.tag + ' ' + p.description).toLowerCase().includes(projectQuery.toLowerCase().trim()));
   const actions = sections.map(s => ({ label: s.label, hint: 'Navigate', run: () => go(s.id) }));
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
+  // Mount the portfolio only after the opening video finishes or is skipped.
+  if (introActive) return <div className="app intro-only" ref={root}>
+    <EnergyIntro onComplete={() => setIntroActive(false)}/>
+  </div>;
   return <div className={expandedDomain ? "app domain-active" : "app"} ref={root}>
     <EnergyVideo ambient paused={videoPaused || !!reduce}/>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
@@ -179,7 +185,6 @@ function App() {
       <i/><i/><i/><i/>
     </motion.div>
     <motion.div className="reading-progress" style={{ scaleX: scrollYProgress }} />
-    <EnergyIntro/>
     <header className="site-header">
       <a className="identity" href="#top" onClick={e => { e.preventDefault(); go('top'); }} aria-label="Vikas Dixit, home">
         <span className="logo-box"><Mark /></span><span className="identity-name">VIKAS DIXIT<small>PORTFOLIO / {new Date().getFullYear()}</small></span>
@@ -219,7 +224,7 @@ function App() {
             </div>
           </div>
         </div>
-        <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><button className="intro-replay" onClick={() => window.dispatchEvent(new Event('replay-energy-intro'))}>Play intro ▶</button><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
+        <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><button className="intro-replay" onClick={() => setIntroActive(true)}>Play intro ▶</button><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
       </section>
       <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
       <GazeLink/>
