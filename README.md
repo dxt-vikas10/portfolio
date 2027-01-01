@@ -65,3 +65,22 @@ and visit http://localhost:3001/auth/linkedin to authorize. Reconnect after
 expiry. Review and separately confirm the draft before publishing. LinkedIn
 profile fields still require edits on LinkedIn. No post is published by a
 GitHub commit alone. The studio has not been tested against your credentials.
+
+## AI-assisted Portfolio Studio
+
+Open `http://localhost:3001/studio` after running `npm run build` and
+`npm run server`. Configure `GITHUB_TOKEN` for GitHub publishing and
+`OPENAI_API_KEY` for optional AI drafting in your local `.env`. The API
+may incur usage charges. Keep these secrets out of Git.
+
+Describe an update in Hindi, Hinglish or English and optionally attach a
+PNG, JPEG, WebP or PDF certificate up to 3 MB. Sending a draft to AI sends
+the selected file and request to the OpenAI API. Review and edit the
+generated command. For certificates, supply a verification URL or explicitly
+select the option to publish the file. Public files can be downloaded by
+anyone. Preview and confirm to commit the profile and any selected file to
+GitHub. The public portfolio has a separate read-only visitor guide.
+
+LinkedIn posting remains a separate, explicitly confirmed action with the
+LinkedIn authorization described above. LinkedIn profile fields are edited
+on LinkedIn itself.
