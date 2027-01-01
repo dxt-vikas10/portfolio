@@ -68,7 +68,7 @@ function mountCanvasScene(el, power, reduced) {
     rx+=((reduced.matches?0:py)-rx)*.1; ry+=((reduced.matches?0:px)-ry)*.1;
     euler.set(.35+rx+Math.sin(t*.35)*.12,-.35+ry+Math.sin(t*.27)*.25,-.22+t*.055);
     rotation.makeRotationFromEuler(euler);
-    const scale=Math.min(w,h)*.39*(power.current?1.07:1);
+    const scale=Math.min(w,h)*.26*(power.current?1.07:1);
     for(let i=0;i<pos.count;i++){
       point.fromBufferAttribute(pos,i);
       const flow=Math.sin(point.x*4+t*1.1+Math.sin(point.y*5))*.045;
@@ -101,7 +101,7 @@ function mountCanvasScene(el, power, reduced) {
     }
     ctx.fillStyle='rgba(155,145,255,.65)';
     for(let i=0;i<160;i++){
-      const a=i*2.399963+t*.08, r=scale*(1.15+((i*73)%97)/97*.6);
+      const a=i*2.399963+t*.08, r=scale*(1.9+((i*73)%97)/97*.65);
       ctx.fillRect(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r*.76,1.5,1.5);
     }
   };
