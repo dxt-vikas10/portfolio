@@ -504,3 +504,9 @@ EOF
 @media (prefers-reduced-motion: reduce) {
   .intro-progress i { transition:none; }
 }
+
+/* Keep both original energy spheres visible on narrow screens. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .energy-intro { background: #04050f; }
+  .energy-intro .energy-video { object-fit: contain; }
+}

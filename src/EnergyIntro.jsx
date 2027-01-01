@@ -68,11 +68,10 @@ export default function EnergyIntro({ onComplete }) {
   };
 
   const base = import.meta.env.BASE_URL;
-  const source = mobile ? 'energy-cinema-mobile-v8.mp4' : saveData ? 'energy-cinema-lite-v6.mp4' : 'energy-cinema-v6.mp4';
-  const poster = mobile ? 'energy-mobile-poster-v8.jpg' : 'energy-cinema-poster-v6.jpg';
+  const source = mobile || saveData ? 'energy-mix-lite-v4.mp4' : 'energy-mix-v4.mp4';
   return <dialog ref={dialog} className="energy-intro" aria-label="Portfolio opening animation"
     onCancel={e => { e.preventDefault(); onComplete(); }}>
-    <video ref={video} className="energy-video" src={base + source} poster={base + poster}
+    <video ref={video} className="energy-video" src={base + source}
       muted autoPlay={!reduced} playsInline preload={reduced ? 'none' : 'auto'}
       disablePictureInPicture
       onCanPlay={() => {

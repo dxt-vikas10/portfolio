@@ -78,19 +78,6 @@
       ]
     },
     {
-      "name": "GazeControl AI",
-      "description": "A gaze-based interface exploring hands-free interaction with webcam tracking and a browser experiment.",
-      "url": "https://dxt-vikas10.github.io/GazeControl-AI/",
-      "repo": "https://github.com/dxt-vikas10/GazeControl-AI",
-      "tag": "AI · INTERACTION",
-      "theme": "gaze",
-      "stack": [
-        "Python",
-        "MediaPipe",
-        "OpenCV"
-      ]
-    },
-    {
       "name": "NovaCart",
       "description": "A responsive electronics storefront with category filters and a cart demo.",
       "url": "https://dxt-vikas10.github.io/NovaCart/",

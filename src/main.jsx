@@ -10,7 +10,6 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyIntro from './EnergyIntro';
 import EnergyVideo from './EnergyVideo';
-import GazeLink from './GazeLink';
 import ProjectDemo from './ProjectDemo';
 import PortfolioChat from './PortfolioChat';
 import AnimatedNumber from './AnimatedNumber';
@@ -48,8 +47,7 @@ function ProjectVisual({ theme, index }) {
   return <div className={'project-visual ' + (theme || 'generic')} aria-hidden="true">
     <div className="visual-grid" />
     <div className="visual-top"><span>FIG / {String(index + 1).padStart(2, '0')}</span><span>● ● ●</span></div>
-    {theme === 'gaze' ? <div className="gaze-art"><div className="eye-outline"><div className="eye-iris"><div /></div></div><span className="cross c1">+</span><span className="cross c2">+</span></div>
-      : theme === 'cart' ? <div className="cart-art"><div className="cart-window"><i/><i/><i/><div className="cart-bars"><b/><b/><b/></div></div><div className="cart-tile">N<span>↗</span></div></div>
+    {theme === 'cart' ? <div className="cart-art"><div className="cart-window"><i/><i/><i/><div className="cart-bars"><b/><b/><b/></div></div><div className="cart-tile">N<span>↗</span></div></div>
       : theme === 'nexus' ? <div className="nexus-art">
         <svg viewBox="0 0 240 140" fill="none"><g className="network-lines"><path d="M22 98 74 34 121 77 168 28 219 93 121 77 71 119 22 98M74 34l-3 85m97-91 4 91 47-26m-47 26-51-42"/></g>{[[22,98],[74,34],[121,77],[168,28],[219,93],[71,119],[172,119]].map(([x,y],j)=><g key={j}><circle className="network-pulse" cx={x} cy={y} r="9"/><circle cx={x} cy={y} r={j===2?5:3}/></g>)}</svg>
       </div> : theme === 'attend' ? <div className="attend-art"><div className="qr-frame"><div className="qr-pattern">{Array.from({length:81},(_,j)=><i key={j} className={(j*17+j*j*3)%11<5?'lit':''}/>)}</div><span className="scan-line"/></div></div>
@@ -171,7 +169,7 @@ function App() {
   };
   const curated = [...profile.featured, ...profile.practice];
   const known = new Set(curated.filter(p => p.repo).map(p => p.repo.toLowerCase()));
-  const privateShowcase = new Set(['hakathon-1.0']);
+  const privateShowcase = new Set(['hakathon-1.0', 'gazecontrol-ai']);
   const extra = repos.filter(r => !privateShowcase.has(r.name.toLowerCase()) && !known.has(r.html_url.toLowerCase())).map(r => ({
     name: r.name, description: r.description || 'Explore this repository on GitHub.',
     repo: r.html_url, url: /^https:\/\//.test(r.homepage || '') ? r.homepage : undefined,
@@ -235,7 +233,6 @@ function App() {
         <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><button className="intro-replay" onClick={() => setIntroActive(true)}>Play intro ▶</button><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
       </section>
       <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
-      <GazeLink/>
       <section id="work" className="content-section work-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">01</span> PROJECT ARCHIVE</div><h2>Selected work<span className="accent">.</span></h2></div>
           <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => { setTab(t); setProjectQuery(''); }}>{t === 'GitHub' ? 'All projects' : t}</button>)}</div>
@@ -250,7 +247,7 @@ function App() {
             <div className="card-body"><div className="card-tag">{p.tag}</div><h3>{p.name}</h3><p>{p.description}</p>
               {!!p.stack?.length && <div className="project-stack">{p.stack.map(t => <span key={t}>{t}</span>)}</div>}
               <div className="card-links">{p.url && <a href={p.url} target="_blank" rel="noreferrer">Live demo <Icon name="diagonal" size={15}/></a>}{p.repo && <a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a>}
-                {['nexus','attend','gaze','cart'].includes(p.theme) && <button className="details-button" aria-expanded={demo === p.name} onClick={()=>setDemo(demo === p.name ? null : p.name)}>{demo === p.name ? 'Close preview −' : 'Try preview ▶'}</button>}
+                {['nexus','attend','cart'].includes(p.theme) && <button className="details-button" aria-expanded={demo === p.name} onClick={()=>setDemo(demo === p.name ? null : p.name)}>{demo === p.name ? 'Close preview −' : 'Try preview ▶'}</button>}
                 <button className="details-button" aria-expanded={expanded === p.name} onClick={() => setExpanded(expanded === p.name ? null : p.name)}>{expanded === p.name ? 'Less −' : 'Details +'}</button></div>
               {demo === p.name && <ProjectDemo key={p.name} project={p}/>}
               {expanded === p.name && <div className="project-detail"><b>Project record</b><span>Creator profile · {profile.name}</span>{p.repo && <a href={p.repo} target="_blank" rel="noreferrer">View repository and attribution ↗</a>}</div>}
