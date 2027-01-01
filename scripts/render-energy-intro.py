@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 W, H, FPS, COUNT = 1280, 720, 60, 420
-out = Path(__file__).resolve().parents[1] / 'public' / 'energy-intro.mp4'
+out = Path(__file__).resolve().parents[1] / 'public' / 'energy-mix-v4.mp4'
 out.parent.mkdir(exist_ok=True)
 proc = subprocess.Popen(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo',
     '-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-an','-c:v','libx264',
