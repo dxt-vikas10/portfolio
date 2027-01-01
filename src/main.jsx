@@ -10,6 +10,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import EnergyIntro from './EnergyIntro';
 import EnergyVideo from './EnergyVideo';
+import GazeLink from './GazeLink';
 import ProjectDemo from './ProjectDemo';
 import PortfolioChat from './PortfolioChat';
 import AnimatedNumber from './AnimatedNumber';
@@ -220,6 +221,7 @@ function App() {
         <div className="hero-footer"><a href="#work" onClick={e => { e.preventDefault(); go('work'); }}><span className="scroll-circle"><Icon name="down" size={15}/></span> SCROLL TO EXPLORE</a><span className="hero-coordinates">VD / DIGITAL SPACE <b>●</b></span></div>
       </section>
       <div className="skill-strip" aria-label="Technology focus"><span className="strip-title">TECH STACK</span><div className="strip-items">{profile.skills.map(s => <span key={s}><i>✳</i>{s}</span>)}</div></div>
+      <GazeLink/>
       <section id="work" className="content-section work-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">01</span> PROJECT ARCHIVE</div><h2>Selected work<span className="accent">.</span></h2></div>
           <div className="filter-group" aria-label="Project filter">{['Featured', 'GitHub'].map(t => <button key={t} className={tab === t ? 'selected' : ''} aria-pressed={tab === t} onClick={() => { setTab(t); setProjectQuery(''); }}>{t === 'GitHub' ? 'All projects' : t}</button>)}</div>

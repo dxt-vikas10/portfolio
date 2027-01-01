@@ -23,6 +23,7 @@ export default function ProjectDemo({ project }) {
   } else if (project.theme === 'gaze') {
     content = <>
       <p>Move your pointer inside the area to simulate a gaze target.</p>
+      <a href="#gaze-control">Open desktop finger control ↑</a>
       <div className="gaze-demo" tabIndex={0} aria-label="Gaze simulation area. Use arrow keys to move the target."
         onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setGaze({x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100});}}
         onKeyDown={e=>{const delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(delta){e.preventDefault();setGaze(g=>({x:Math.max(0,Math.min(100,g.x+delta[0])),y:Math.max(0,Math.min(100,g.y+delta[1]))}));}}}>

@@ -458,3 +458,11 @@ EOF
 }
 
 .studio-link { font-size:12px; color:var(--cyan); text-decoration:underline; text-underline-offset:3px; }
+
+.gaze-link-panel { margin:24px clamp(24px,6.3vw,112px); padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--panel); display:flex; flex-wrap:wrap; gap:16px 32px; align-items:center; }
+.gaze-link-panel h3 { margin:8px 0; }
+.gaze-link-panel p { margin:0; color:var(--muted); }
+.gaze-link-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.gaze-link-actions a:not(.button-secondary) { color:var(--cyan); text-decoration:underline; }
+.gaze-link-actions label { display:flex; align-items:center; gap:8px; font-size:13px; }
+.gaze-link-panel small { flex-basis:100%; color:var(--muted); }
