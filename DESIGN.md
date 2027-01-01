@@ -1,4 +1,37 @@
+---
+name: DXT Portfolio
+colors:
+  primary: "#b8a1ff"
+  secondary: "#75c1ff"
+  tertiary: "#ff7654"
+  neutral: "#a7a1b8"
+  background: "#090d12"
+  surface: "#11161e"
+  on-surface: "#f0f0fa"
+  outline: "#282f3c"
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 32px
+---
+
 # DXT portfolio design
+
+## Color roles
+| Role | Color | Usage |
+| --- | --- | --- |
+| Background | `#090d12` | Page canvas |
+| Surface | `#11161e` | Cards and panels |
+| Text | `#f0f0fa` | Headings and readable text |
+| Muted | `#a7a1b8` | Secondary labels |
+| Lavender | `#b8a1ff` | Primary actions and focus accents |
+| Cyan | `#75c1ff` | Links and small highlights |
+| Ember | `#ff7654` | Intro energy effects only |
+| Outline | `#282f3c` | Subtle borders |
+
+The tokens above are ready to use as a design brief in Stitch. Stitch was unavailable for the connected account, so this palette was reviewed directly in the site styles.
 
 ## Palette
 - 60% navy background and neutral surfaces
