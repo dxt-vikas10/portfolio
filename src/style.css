@@ -273,3 +273,9 @@ footer { gap: 12px; flex-wrap: wrap; }
 .energy-intro { margin: 0; padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; color: #fff; }
 .energy-intro::backdrop { background: #060612; }
 .energy-intro[open] { display: grid; }
+.energy-ball { position: absolute; inset: 0; z-index: 1; }
+.energy-ball canvas { display: block; width: 100%; height: 100%; }
+.strike-button { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); padding: 10px 16px; border: 1px solid #5e9ce7; border-radius: 8px; background: #102341dd; color: #bfe8ff; font: 11px var(--mono); letter-spacing: .05em; box-shadow: 0 0 20px #368fff35; white-space: nowrap; }
+.strike-button:hover { background: #1a416a; }
+.strike-button:disabled { opacity: .7; }
+.intro-overlay strong { animation-duration: 7s; }

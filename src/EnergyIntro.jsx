@@ -16,7 +16,7 @@ export default function EnergyIntro() {
     modal?.showModal();
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timeout = setTimeout(close, 5500);
+    const timeout = setTimeout(close, 9500);
     video.current?.play().catch(() => {});
     return () => { clearTimeout(timeout); modal?.close(); document.body.style.overflow = old; };
   }, [open]);

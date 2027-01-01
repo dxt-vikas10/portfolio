@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
-import HeroScene from './HeroScene';
+import EnergyBall from './EnergyBall';
 import PuzzleCursor from './PuzzleCursor';
 import EnergyIntro from './EnergyIntro';
 import { profile } from './profile';
@@ -184,9 +184,9 @@ function App() {
           <div className="field-stage">
             <div className="field-halo"/>
             <div className="field-orbit orbit-one"/><div className="field-orbit orbit-two"/>
-            <HeroScene paused={paused}/>
-            <div className="field-label field-label-top"><span className="tiny-cross">+</span> PROCEDURAL FIELD</div>
-            <div className="field-label field-label-bottom"><span>FIG. 01</span><button className="field-toggle" aria-pressed={paused} onClick={() => setPaused(p => !p)}>{paused ? '▶ Resume field' : 'Ⅱ Pause field'}</button></div>
+            <EnergyBall paused={paused}/>
+            <div className="field-label field-label-top"><span className="tiny-cross">+</span> BLUE ENERGY / STRIKE</div>
+            <div className="field-label field-label-bottom"><span>FIG. 01 / BALL</span><button className="field-toggle" aria-pressed={paused} onClick={() => setPaused(p => !p)}>{paused ? '▶ Resume motion' : 'Ⅱ Pause motion'}</button></div>
             <div className="field-axis">X / Y / Z</div>
           </div>
         </div>
