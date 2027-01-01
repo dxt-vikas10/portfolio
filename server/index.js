@@ -1,3 +1,4 @@
+import { studioRoute } from './studio.js';
 import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, extname, join } from 'node:path';
@@ -41,9 +42,10 @@ async function profileData() {
   cache = { until: Date.now() + 300000, data };
   return data;
 }
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (await studioRoute(req, res, url, json)) return;
   if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
   if (url.pathname === '/api/profile') return json(res, 200, await profileData());
   // OAuth is deliberately restricted to the local owner setup flow.
@@ -54,7 +56,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/auth/linkedin') {
       pendingState = randomBytes(32).toString('hex');
       const auth = new URL('https://www.linkedin.com/oauth/v2/authorization');
-      auth.search = new URLSearchParams({ response_type: 'code', client_id: process.env.LINKEDIN_CLIENT_ID, redirect_uri: redirectUri, state: pendingState, scope: 'openid profile' });
+      auth.search = new URLSearchParams({ response_type: 'code', client_id: process.env.LINKEDIN_CLIENT_ID, redirect_uri: redirectUri, state: pendingState, scope: process.env.LINKEDIN_SHARE_ENABLED === 'true' ? 'openid profile w_member_social' : 'openid profile' });
       res.writeHead(302, { Location: auth.toString(), 'Cache-Control': 'no-store' }); return res.end();
     }
     if (url.pathname === '/auth/linkedin/callback') {
@@ -71,7 +73,7 @@ http.createServer(async (req, res) => {
         const token = await response.json();
         if (!response.ok || !token.access_token) throw new Error('Authorization failed');
         await mkdir(secretDir, { recursive: true, mode: 0o700 });
-        await writeFile(tokenFile, JSON.stringify({ access_token: token.access_token, expires_at: Date.now() + Number(token.expires_in || 3600) * 1000 }), { mode: 0o600 });
+        await writeFile(tokenFile, JSON.stringify({ access_token: token.access_token, share_enabled: process.env.LINKEDIN_SHARE_ENABLED === 'true', expires_at: Date.now() + Number(token.expires_in || 3600) * 1000 }), { mode: 0o600 });
         cache = { until: 0, data: null };
         return json(res, 200, { connected: true, message: 'LinkedIn connected. You may close this tab.' });
       } catch { return json(res, 502, { error: 'LinkedIn authorization failed' }); }

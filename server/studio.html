@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio Studio</title><link rel="stylesheet" href="/studio.css"></head>
+<body><main><p class="eyebrow">LOCAL OWNER WORKSPACE</p><h1>Portfolio Studio</h1><p>Write a plain-language command, review the change, then publish it to GitHub.</p>
+<label for="command">Your command</label><textarea id="command" rows="4" placeholder="set tagline to Building useful AI experiences"></textarea>
+<div class="examples"><button data-command="set tagline to Building useful AI experiences">Tagline</button><button data-command="set skills to HTML, CSS, Python">Skills</button><button data-command="add project Name | Description | https://github.com/dxt-vikas10/repo">Project</button><button data-command="add certificate Title | Issuer | https://example.com/verify">Certificate</button></div>
+<button id="preview">Preview change</button><p id="status" role="status"></p>
+<section id="review" hidden><h2>Review</h2><p id="summary"></p><details><summary>Resulting profile data</summary><pre id="data"></pre></details>
+<button id="publish">Confirm and publish to GitHub</button>
+<label for="draft">LinkedIn post draft</label><textarea id="draft" rows="4"></textarea><button id="copy">Copy draft</button><button id="share" disabled>Publish LinkedIn post</button><a id="connect" href="/auth/linkedin" hidden>Connect LinkedIn</a>
+<p>Review the draft before publishing a public post. Profile fields are edited on LinkedIn itself.</p><a href="https://www.linkedin.com/feed/" target="_blank" rel="noreferrer">Open LinkedIn ↗</a></section>
+<p><a href="/">Open portfolio preview ↗</a></p></main><script src="/studio.js"></script></body></html>

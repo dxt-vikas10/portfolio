@@ -1,0 +1,126 @@
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const repo = 'dxt-vikas10/portfolio';
+const path = 'src/profile-data.json';
+const plans = new Map();
+export const studioToken = randomBytes(32).toString('hex');
+const gh = async (suffix, options = {}) => {
+  if (!process.env.GITHUB_TOKEN) throw Error('Set GITHUB_TOKEN in your local .env first.');
+  const res = await fetch('https://api.github.com/repos/' + repo + '/' + suffix, {
+    ...options, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
+      'User-Agent': 'portfolio-studio', 'Content-Type': 'application/json', ...options.headers },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) throw Error('GitHub returned ' + res.status + '. Check repository access and Contents permission.');
+  return res.json();
+};
+async function linkedToken() {
+  try {
+    const token = JSON.parse(await readFile(resolve('.secrets/linkedin.json'),'utf8'));
+    return process.env.LINKEDIN_SHARE_ENABLED === 'true' && token.share_enabled && token.expires_at > Date.now() ? token.access_token : null;
+  } catch { return null; }
+}
+async function publishLinkedIn(text) {
+  const token = await linkedToken();
+  if (!token) throw Error('Connect LinkedIn with sharing permission first.');
+  const headers = { Authorization:'Bearer ' + token, 'Content-Type':'application/json', 'X-Restli-Protocol-Version':'2.0.0' };
+  const me = await fetch('https://api.linkedin.com/v2/userinfo',{headers,signal:AbortSignal.timeout(10000)});
+  if (!me.ok) throw Error('LinkedIn authorization expired. Reconnect your account.');
+  const { sub } = await me.json();
+  if (!sub) throw Error('LinkedIn member ID unavailable.');
+  const response = await fetch('https://api.linkedin.com/v2/ugcPosts',{method:'POST',headers,signal:AbortSignal.timeout(15000),
+    body:JSON.stringify({ author:'urn:li:person:' + sub, lifecycleState:'PUBLISHED',
+      specificContent:{'com.linkedin.ugc.ShareContent':{shareCommentary:{text},shareMediaCategory:'NONE'}},
+      visibility:{'com.linkedin.ugc.MemberNetworkVisibility':'PUBLIC'} }) });
+  if (response.status !== 201) throw Error('LinkedIn returned ' + response.status + '. Check Share on LinkedIn permission.');
+  return response.headers.get('x-restli-id');
+}
+function parseCommand(command, source) {
+  const data = structuredClone(source);
+  const text = command.trim();
+  const field = text.match(/^(?:set|update|change)\s+(tagline|intro|role)\s+(?:to\s+)?([\s\S]+)$/i)
+    || text.match(/^(tagline|intro|role)\s*:\s*([\s\S]+)$/i);
+  if (field) {
+    data[field[1].toLowerCase()] = field[2].trim();
+    return { data, summary: 'Update ' + field[1].toLowerCase() };
+  }
+  const skills = text.match(/^(?:set|update|change)\s+skills\s+(?:to\s+)?(.+)$/i) || text.match(/^skills\s*:\s*(.+)$/i);
+  if (skills) {
+    data.skills = [...new Set(skills[1].split(',').map(s=>s.trim()).filter(Boolean))];
+    if (!data.skills.length || data.skills.length > 30) throw Error('Provide 1–30 comma-separated skills.');
+    return { data, summary: 'Update portfolio skills' };
+  }
+  const item = text.match(/^add\s+(project|certificate)\s+(.+)$/i);
+  if (item) {
+    const parts = item[2].split('|').map(s=>s.trim());
+    if (parts.length !== 3 || parts.some(s=>!s)) throw Error('Use name | description or organization | https://link');
+    const [name, description, url] = parts;
+    let link;
+    try { link = new URL(url); } catch { throw Error('Provide a valid HTTPS link.'); }
+    if (link.protocol !== 'https:' || link.username || link.password) throw Error('Use a public HTTPS link.');
+    if (item[1].toLowerCase() === 'project') {
+      if (link.hostname !== 'github.com' || link.pathname.split('/').filter(Boolean).length !== 2)
+        throw Error('Use a GitHub repository URL for the project.');
+      if ([...data.featured, ...data.practice].some(p=>p.repo.toLowerCase()===url.toLowerCase())) throw Error('That repository is already listed.');
+      data.featured.push({ name, description, repo:url, tag:'PROJECT', theme:'practice', stack:[] });
+    } else {
+      if (data.certifications.some(c=>c.title===name)) throw Error('That certificate is already listed.');
+      data.certifications.push({ title:name, organization:description, url });
+    }
+    return { data, summary:'Add ' + name };
+  }
+  throw Error('Try “set tagline to …”, “set intro to …”, “set skills to HTML, CSS”, or “add project Name | Description | https://github.com/owner/repo”.');
+}
+export async function studioRoute(req, res, url, json) {
+  if (!url.pathname.startsWith('/studio') && !url.pathname.startsWith('/api/studio/')) return false;
+  const host = req.headers.host || '';
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) { json(res,403,{error:'Local access only'}); return true; }
+  if (req.method === 'GET' && ['/studio','/studio.js','/studio.css'].includes(url.pathname)) {
+    const file = { '/studio':'studio.html', '/studio.js':'studio-client.js', '/studio.css':'studio.css' }[url.pathname];
+    const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript';
+    res.writeHead(200, { 'Content-Type':type, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+      'Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'" });
+    res.end(await readFile(new URL('./' + file, import.meta.url))); return true;
+  }
+  if (req.method === 'GET' && url.pathname === '/api/studio/session') {
+    if (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) json(res,403,{error:'Forbidden'});
+    else json(res,200,{token:studioToken, githubConfigured:!!process.env.GITHUB_TOKEN, linkedinConfigured:!!(await linkedToken())});
+    return true;
+  }
+  if (req.method !== 'POST' || req.headers.origin !== 'http://' + host ||
+      req.headers['x-studio-token'] !== studioToken || !req.headers['content-type']?.startsWith('application/json')) {
+    json(res,403,{error:'Local studio authorization required'}); return true;
+  }
+  try {
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 16000) throw Error('Request too large.'); }
+    const input = JSON.parse(body);
+    if (url.pathname === '/api/studio/preview') {
+      const command = String(input.command || '').slice(0,4000);
+      const remote = await gh('contents/' + path + '?ref=main');
+      const source = JSON.parse(Buffer.from(remote.content,'base64').toString('utf8'));
+      const { data, summary } = parseCommand(command, source);
+      const id = randomBytes(24).toString('hex');
+      for (const [key,plan] of plans) if (plan.expires < Date.now()) plans.delete(key);
+      plans.set(id,{ data, summary, sha:remote.sha, expires:Date.now()+600000 });
+      json(res,200,{ id, summary, data, draft:'Portfolio update: ' + summary + '.\nhttps://dxt-vikas10.github.io/portfolio/' });
+    } else if (url.pathname === '/api/studio/linkedin') {
+      const draft = String(input.draft || '').trim();
+      if (input.confirm !== true || !draft || draft.length > 3000) throw Error('Confirm a post of 1–3000 characters.');
+      const id = await publishLinkedIn(draft);
+      json(res,200,{message:'LinkedIn post published.',id});
+    } else if (url.pathname === '/api/studio/publish') {
+      const plan = plans.get(input.id);
+      if (!plan || plan.expires < Date.now()) throw Error('Preview expired. Create a new preview.');
+      if (input.confirm !== true) throw Error('Confirm the preview before publishing.');
+      const result = await gh('contents/' + path, { method:'PUT', body:JSON.stringify({
+        message:plan.summary, branch:'main', sha:plan.sha, content:Buffer.from(JSON.stringify(plan.data,null,2)+'\n').toString('base64')
+      }) });
+      plans.delete(input.id);
+      json(res,200,{ url:result.commit.html_url, message:'GitHub commit created. Pages will deploy automatically.' });
+    } else json(res,404,{error:'Not found'});
+  } catch (e) { json(res,400,{error:e.message || 'Request failed'}); }
+  return true;
+}
