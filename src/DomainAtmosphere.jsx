@@ -24,7 +24,7 @@ export default function DomainAtmosphere({ expanded = false }) {
       px+=(tx-px)*.08; py+=(ty-py)*.08;
       ctx.clearRect(0,0,w,h);
       const scale=Math.max(w/1672,h/941), ox=(w-1672*scale)/2, oy=(h-941*scale)/2;
-      const x=ox+940*scale+px, y=oy+287*scale+py, r=88*scale;
+      const x=ox+1048*scale+px, y=oy+360*scale+py, r=88*scale;
       ctx.globalCompositeOperation='lighter';
       for(let n=0;n<(power.current?7:3);n++){
         ctx.beginPath();

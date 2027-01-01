@@ -24,7 +24,7 @@ export default function EnergyIntro() {
   }, [open]);
   if (!open) return null;
   return <dialog ref={dialog} className="energy-intro" aria-label="Portfolio opening animation" onCancel={e => { e.preventDefault(); close(); }}>
-    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + (lite ? 'domain-opening-lite-v2.mp4' : 'domain-opening-v2.mp4')} muted autoPlay playsInline onEnded={close} onError={close}/>
+    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + (lite ? 'energy-opening-lite-v3.mp4' : 'energy-opening-v3.mp4')} muted autoPlay playsInline onEnded={close} onError={close}/>
     <DomainAtmosphere expanded/>
     <div className="intro-overlay" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong>Domain<span>.</span></strong><small>EXPANSION SEQUENCE</small></div>
     <button autoFocus className="intro-skip" onClick={close}>Skip intro ↗</button>

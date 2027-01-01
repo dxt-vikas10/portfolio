@@ -315,7 +315,7 @@ footer { gap: 12px; flex-wrap: wrap; }
 .ball-lab { position:relative; height:clamp(260px,40vw,480px); overflow:hidden; border:1px solid #393353; border-radius:20px; background:radial-gradient(ellipse at 50% 45%,#173b65,#111525 60%,#0b0b16); }
 @media(max-width:680px) {
   .hero-art { display:none; }
-  .domain-stage { display:block; margin:10px 0 0; height:auto; min-height:210px; aspect-ratio:16/9; background:url('../public/domain-visual.webp') center/cover; border-radius:14px; overflow:hidden; }
+  .domain-stage { display:block; margin:10px 0 0; height:auto; min-height:210px; aspect-ratio:16/9; background:url('../public/energy-field-v3.webp') center/cover; border-radius:14px; overflow:hidden; }
   .domain-stage-controls { right:8px; bottom:8px; gap:5px; }
   .domain-indicator,.domain-trigger { font-size:9px; padding:7px; }
   .intro-overlay { top:auto; bottom:16%; left:5%; }

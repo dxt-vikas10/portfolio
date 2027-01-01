@@ -146,8 +146,9 @@ function App() {
     history.replaceState(null, '', '#' + id);
   };
   const curated = [...profile.featured, ...profile.practice];
-  const known = new Set(curated.map(p => p.repo.toLowerCase()));
-  const extra = repos.filter(r => !known.has(r.html_url.toLowerCase())).map(r => ({
+  const known = new Set(curated.filter(p => p.repo).map(p => p.repo.toLowerCase()));
+  const privateShowcase = new Set(['hakathon-1.0']);
+  const extra = repos.filter(r => !privateShowcase.has(r.name.toLowerCase()) && !known.has(r.html_url.toLowerCase())).map(r => ({
     name: r.name, description: r.description || 'Explore this repository on GitHub.',
     repo: r.html_url, tag: (r.language || 'REPOSITORY').toUpperCase(), theme: 'practice', stack: []
   }));
@@ -174,7 +175,7 @@ function App() {
     </header>
     <main>
       <section id="top" className="hero">
-        <div className="hero-art" aria-hidden="true"><img src={import.meta.env.BASE_URL + 'domain-visual.webp'} alt=""/><DomainAtmosphere expanded={expandedDomain}/></div>
+        <div className="hero-art" aria-hidden="true"><img src={import.meta.env.BASE_URL + 'energy-field-v3.webp'} alt=""/><DomainAtmosphere expanded={expandedDomain}/></div>
         <div className="hero-atmosphere" aria-hidden="true"/>
         <div className="hero-grid" aria-hidden="true"/>
         <div className="hero-inner">
@@ -209,12 +210,12 @@ function App() {
         </div>
         <div className="project-grid">
           {projects.map((p, i) => <motion.article className="project-card reveal" key={p.name} whileHover={reduce ? {} : { y: -5 }} transition={{ duration: .22 }}>
-            <a href={p.url || p.repo} className="visual-link" target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}><ProjectVisual theme={p.theme} index={i}/></a>
+            {p.url || p.repo ? <a href={p.url || p.repo} className="visual-link" target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}><ProjectVisual theme={p.theme} index={i}/></a> : <ProjectVisual theme={p.theme} index={i}/>}
             <div className="card-body"><div className="card-tag">{p.tag}</div><h3>{p.name}</h3><p>{p.description}</p>
               {!!p.stack?.length && <div className="project-stack">{p.stack.map(t => <span key={t}>{t}</span>)}</div>}
-              <div className="card-links">{p.url && <a href={p.url} target="_blank" rel="noreferrer">Live demo <Icon name="diagonal" size={15}/></a>}<a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a>
-                <button className="details-button" aria-expanded={expanded === p.repo} onClick={() => setExpanded(expanded === p.repo ? null : p.repo)}>{expanded === p.repo ? 'Less −' : 'Details +'}</button></div>
-              {expanded === p.repo && <div className="project-detail"><b>Project record</b><span>Creator profile · {profile.name}</span><a href={p.repo} target="_blank" rel="noreferrer">View repository and attribution ↗</a></div>}
+              <div className="card-links">{p.url && <a href={p.url} target="_blank" rel="noreferrer">Live demo <Icon name="diagonal" size={15}/></a>}{p.repo && <a href={p.repo} target="_blank" rel="noreferrer"><Icon name="code" size={16}/> Source</a>}
+                <button className="details-button" aria-expanded={expanded === p.name} onClick={() => setExpanded(expanded === p.name ? null : p.name)}>{expanded === p.name ? 'Less −' : 'Details +'}</button></div>
+              {expanded === p.name && <div className="project-detail"><b>Project record</b><span>Creator profile · {profile.name}</span>{p.repo && <a href={p.repo} target="_blank" rel="noreferrer">View repository and attribution ↗</a>}</div>}
             </div>
           </motion.article>)}
         </div>
