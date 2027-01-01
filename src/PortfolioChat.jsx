@@ -30,7 +30,8 @@ export default function PortfolioChat() {
       <div className="chat-messages" ref={messagesRef} aria-live="polite">{messages.map((m,i)=><div className={'chat-message '+m.from} key={i}>{m.text}</div>)}<div ref={end}/></div>
       <div className="chat-suggestions">{['Projects','Skills','Certificates'].map(q=><button key={q} onClick={()=>send(q)}>{q}</button>)}</div>
       <form onSubmit={e=>{e.preventDefault();send(input);}}><input aria-label="Ask portfolio guide" placeholder="Ask a question…" value={input} maxLength={300} onChange={e=>setInput(e.target.value)}/><button type="submit">Send</button></form>
-      <small>Local guide · Answers from portfolio data</small>
+      <small>Visitor guide · Answers from portfolio data</small>
+      <a className="studio-link" href="http://localhost:3001/studio" target="_blank" rel="noreferrer">Owner Studio · local setup ↗</a>
     </section>}
     <button className="chat-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close guide':'Chat with portfolio'}</button>
   </aside>;

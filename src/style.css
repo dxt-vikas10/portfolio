@@ -456,3 +456,5 @@ EOF
 @media(prefers-reduced-motion:reduce) {
   .energy-video-stage video { transition:none; }
 }
+
+.studio-link { font-size:12px; color:var(--cyan); text-decoration:underline; text-underline-offset:3px; }
