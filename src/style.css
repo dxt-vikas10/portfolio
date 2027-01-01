@@ -478,3 +478,8 @@ EOF
 .intro-replay { border:0; background:none; color:var(--accent); font:11px var(--mono); padding:8px; }
 
 .intro-only { min-height:100dvh; background:#090d12; }
+
+/* The opening video fills the viewport; the title appears near its end. */
+.energy-intro .energy-video { inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+.energy-intro .intro-video-title { opacity:0; }
+.intro-loading { position:absolute; z-index:3; bottom:10%; left:50%; transform:translateX(-50%); color:#e2dcf5; font:11px var(--mono); white-space:nowrap; }

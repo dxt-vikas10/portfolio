@@ -9,6 +9,8 @@ export default function EnergyIntro({ onComplete }) {
   const dialog = useRef(null);
   const video = useRef(null);
   const title = useRef(null);
+  const overlay = useRef(null);
+  const requestedPlay = useRef(!reduced);
   const visiblePlayback = useRef(false);
 
   const play = (retry = false) => {
@@ -16,6 +18,10 @@ export default function EnergyIntro({ onComplete }) {
     if (!el) return;
     el.muted = true;
     el.defaultMuted = true;
+    el.setAttribute('muted', '');
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    requestedPlay.current = true;
     el.playsInline = true;
     if (retry && el.error) el.load();
     setStatus('loading');
@@ -47,7 +53,7 @@ export default function EnergyIntro({ onComplete }) {
         visiblePlayback.current = false;
         el.currentTime = 0;
         play(true);
-      } else if (!reduced && el.paused && !el.ended) {
+      } else if (requestedPlay.current && el.paused && !el.ended) {
         play(true);
       }
     };
@@ -56,7 +62,6 @@ export default function EnergyIntro({ onComplete }) {
   }, [reduced]);
 
   const finish = () => {
-    const el = video.current;
     if (document.hidden || !visiblePlayback.current) return;
     onComplete();
   };
@@ -68,10 +73,23 @@ export default function EnergyIntro({ onComplete }) {
     onCancel={e => { e.preventDefault(); onComplete(); }}>
     <video ref={video} className="energy-video" src={base + source} poster={base + poster}
       muted autoPlay={!reduced} playsInline preload={reduced ? 'none' : 'auto'}
+      disablePictureInPicture
+      onCanPlay={() => {
+        const el = video.current;
+        if (requestedPlay.current && el?.paused && !document.hidden) play();
+      }}
+      onTimeUpdate={() => {
+        const el = video.current;
+        if (!el || !Number.isFinite(el.duration)) return;
+        // Let the full-screen animation fill the frame before the title appears.
+        const opacity = Math.max(0, Math.min(1, (el.currentTime - (el.duration - 2)) / .7));
+        if (overlay.current) overlay.current.style.opacity = String(opacity);
+      }}
       onPlaying={() => { if (!document.hidden) visiblePlayback.current = true; setStatus('playing'); }}
       onWaiting={() => setStatus(s => s === 'playing' ? 'waiting' : s)}
       onEnded={finish} onError={() => setStatus('error')}/>
-    <div className="intro-overlay" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong ref={title}>~DXT <span>DOMAIN</span></strong><small>DOMAIN EXPANSION</small></div>
+    <div ref={overlay} className="intro-overlay intro-video-title" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong ref={title}>~DXT <span>DOMAIN</span></strong><small>DOMAIN EXPANSION</small></div>
+    {status === 'loading' && <div className="intro-loading" role="status">Loading animation…</div>}
     {['paused', 'blocked', 'waiting', 'error'].includes(status) &&
       <button className="intro-play" onClick={() => play(true)}>{status === 'error' ? 'Retry video' : 'Play animation'} ▶</button>}
     <button autoFocus className="intro-skip" onClick={onComplete}>Skip intro ↗</button>
