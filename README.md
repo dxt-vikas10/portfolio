@@ -37,3 +37,31 @@ GSAP handles scroll effects, Lenis handles scrolling, and Motion handles compone
 ## Deployment
 
 A static host can serve `dist/` after `npm run build`. The public GitHub fallback works on static hosting, subject to API limits. LinkedIn sync requires the server and secure token storage. Do not place secrets in Vite environment variables or public files.
+
+## Local Portfolio Studio
+
+Run `npm ci` and `npm run server`, then open http://localhost:3001/studio.
+The studio is local-only. Copy `.env.example` to `.env` and set a GitHub
+fine-grained token with Contents read/write access to `dxt-vikas10/portfolio`.
+Keep the token and `.secrets/` out of Git. Restart the server after changes.
+
+Examples of supported commands
+
+- `set tagline to Building useful AI experiences`
+- `set intro to I build interactive AI and web projects.`
+- `set skills to HTML, CSS, Python`
+- `add project Name | Description | https://github.com/owner/repo`
+- `add certificate Title | Issuer | https://example.com/verify`
+
+Preview the resulting data and confirm to create a GitHub commit. Pages
+deploys from main automatically. Commands use a small supported grammar and
+do not execute shell commands. A changed remote file causes a conflict that
+requires a fresh preview.
+
+For optional public LinkedIn posts, enable OpenID Connect and Share on
+LinkedIn in your developer app, set the LinkedIn client credentials and
+`LINKEDIN_SHARE_ENABLED=true`, register the redirect URI from the example,
+and visit http://localhost:3001/auth/linkedin to authorize. Reconnect after
+expiry. Review and separately confirm the draft before publishing. LinkedIn
+profile fields still require edits on LinkedIn. No post is published by a
+GitHub commit alone. The studio has not been tested against your credentials.
