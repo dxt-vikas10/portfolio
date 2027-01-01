@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { validateAttachment, draftWithAI } from './studio-ai.js';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -63,7 +64,7 @@ function parseCommand(command, source) {
     if (item[1].toLowerCase() === 'project') {
       if (link.hostname !== 'github.com' || link.pathname.split('/').filter(Boolean).length !== 2)
         throw Error('Use a GitHub repository URL for the project.');
-      if ([...data.featured, ...data.practice].some(p=>p.repo.toLowerCase()===url.toLowerCase())) throw Error('That repository is already listed.');
+      if ([...data.featured, ...data.practice].some(p=>p.repo?.toLowerCase()===url.toLowerCase())) throw Error('That repository is already listed.');
       data.featured.push({ name, description, repo:url, tag:'PROJECT', theme:'practice', stack:[] });
     } else {
       if (data.certifications.some(c=>c.title===name)) throw Error('That certificate is already listed.');
@@ -86,7 +87,7 @@ export async function studioRoute(req, res, url, json) {
   }
   if (req.method === 'GET' && url.pathname === '/api/studio/session') {
     if (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) json(res,403,{error:'Forbidden'});
-    else json(res,200,{token:studioToken, githubConfigured:!!process.env.GITHUB_TOKEN, linkedinConfigured:!!(await linkedToken())});
+    else json(res,200,{token:studioToken, githubConfigured:!!process.env.GITHUB_TOKEN, linkedinConfigured:!!(await linkedToken()), aiConfigured:!!process.env.OPENAI_API_KEY});
     return true;
   }
   if (req.method !== 'POST' || req.headers.origin !== 'http://' + host ||
@@ -95,17 +96,31 @@ export async function studioRoute(req, res, url, json) {
   }
   try {
     let body = '';
-    for await (const chunk of req) { body += chunk; if (body.length > 16000) throw Error('Request too large.'); }
+    for await (const chunk of req) { body += chunk; if (body.length > 4300000) throw Error('Request too large.'); }
     const input = JSON.parse(body);
-    if (url.pathname === '/api/studio/preview') {
+    if (url.pathname === '/api/studio/ai-draft') {
+      const message = String(input.message || '').trim().slice(0,4000);
+      const file = validateAttachment(input.file);
+      if (!message && !file) throw Error('Enter a request or attach a certificate.');
+      const draft = await draftWithAI(message || 'Read this certificate and prepare a portfolio entry.', file);
+      json(res,200,{draft});
+    } else if (url.pathname === '/api/studio/preview') {
       const command = String(input.command || '').slice(0,4000);
       const remote = await gh('contents/' + path + '?ref=main');
       const source = JSON.parse(Buffer.from(remote.content,'base64').toString('utf8'));
-      const { data, summary } = parseCommand(command, source);
+      const file = input.publishFile === true ? validateAttachment(input.file) : null;
+      const assetPath = file ? 'public/certificates/' + randomBytes(12).toString('hex') + '.' + file.extension : null;
+      let finalCommand = command;
+      if (file) {
+        if (!/^add certificate /i.test(command)) throw Error('Attachments can be published with a certificate entry only.');
+        const publicUrl = 'https://dxt-vikas10.github.io/portfolio/' + assetPath.slice('public/'.length);
+        finalCommand = command.split('|').slice(0,2).join('|') + ' | ' + publicUrl;
+      }
+      const { data, summary } = parseCommand(finalCommand, source);
       const id = randomBytes(24).toString('hex');
       for (const [key,plan] of plans) if (plan.expires < Date.now()) plans.delete(key);
-      plans.set(id,{ data, summary, sha:remote.sha, expires:Date.now()+600000 });
-      json(res,200,{ id, summary, data, draft:'Portfolio update: ' + summary + '.\nhttps://dxt-vikas10.github.io/portfolio/' });
+      plans.set(id,{ data, summary, sha:remote.sha, assetPath, file, expires:Date.now()+600000 });
+      json(res,200,{ id, summary, data, assetPath, draft:'Portfolio update: ' + summary + '.\nhttps://dxt-vikas10.github.io/portfolio/' });
     } else if (url.pathname === '/api/studio/linkedin') {
       const draft = String(input.draft || '').trim();
       if (input.confirm !== true || !draft || draft.length > 3000) throw Error('Confirm a post of 1–3000 characters.');
@@ -115,11 +130,31 @@ export async function studioRoute(req, res, url, json) {
       const plan = plans.get(input.id);
       if (!plan || plan.expires < Date.now()) throw Error('Preview expired. Create a new preview.');
       if (input.confirm !== true) throw Error('Confirm the preview before publishing.');
-      const result = await gh('contents/' + path, { method:'PUT', body:JSON.stringify({
-        message:plan.summary, branch:'main', sha:plan.sha, content:Buffer.from(JSON.stringify(plan.data,null,2)+'\n').toString('base64')
-      }) });
+      const content = Buffer.from(JSON.stringify(plan.data,null,2)+'\n').toString('base64');
+      let commitUrl;
+      if (plan.file) {
+        // Publish the certificate and profile together in one Git commit.
+        const ref = await gh('git/ref/heads/main');
+        const head = await gh('git/commits/' + ref.object.sha);
+        const current = await gh('contents/' + path + '?ref=' + ref.object.sha);
+        if (current.sha !== plan.sha) throw Error('Profile changed on GitHub. Create a fresh preview.');
+        const tree = await gh('git/trees', {method:'POST',body:JSON.stringify({
+          base_tree:head.tree.sha, tree:[
+            {path,mode:'100644',type:'blob',content:JSON.stringify(plan.data,null,2)+'\n'},
+            {path:plan.assetPath,mode:'100644',type:'blob',content:plan.file.base64,encoding:'base64'}
+          ]
+        })});
+        const commit = await gh('git/commits',{method:'POST',body:JSON.stringify({message:plan.summary,tree:tree.sha,parents:[ref.object.sha]})});
+        await gh('git/refs/heads/main',{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
+        commitUrl = commit.html_url;
+      } else {
+        const result = await gh('contents/' + path, { method:'PUT', body:JSON.stringify({
+          message:plan.summary, branch:'main', sha:plan.sha, content
+        }) });
+        commitUrl = result.commit.html_url;
+      }
       plans.delete(input.id);
-      json(res,200,{ url:result.commit.html_url, message:'GitHub commit created. Pages will deploy automatically.' });
+      json(res,200,{ url:commitUrl, message:'GitHub commit created. Pages will deploy automatically.' });
     } else json(res,404,{error:'Not found'});
   } catch (e) { json(res,400,{error:e.message || 'Request failed'}); }
   return true;
