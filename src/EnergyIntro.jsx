@@ -17,13 +17,13 @@ export default function EnergyIntro() {
     modal?.showModal();
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timeout = setTimeout(close, 8500);
+    const timeout = setTimeout(close, 9500);
     video.current?.play().catch(() => {});
     return () => { clearTimeout(timeout); modal?.close(); document.body.style.overflow = old; };
   }, [open]);
   if (!open) return null;
   return <dialog ref={dialog} className="energy-intro" aria-label="Portfolio opening animation" onCancel={e => { e.preventDefault(); close(); }}>
-    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + (lite ? 'energy-mix-lite-v4.mp4' : 'energy-mix-v4.mp4')} muted autoPlay playsInline onEnded={close} onError={close}/>
+    <video ref={video} className="energy-video" src={import.meta.env.BASE_URL + (lite ? 'energy-cinema-lite-v5.mp4' : 'energy-cinema-v5.mp4')} muted autoPlay playsInline onEnded={close} onError={close}/>
     <div className="intro-overlay" aria-hidden="true"><span>VIKAS DIXIT / PORTFOLIO</span><strong>Domain<span>.</span></strong><small>EXPANSION SEQUENCE</small></div>
     <button autoFocus className="intro-skip" onClick={close}>Skip intro ↗</button>
   </dialog>;

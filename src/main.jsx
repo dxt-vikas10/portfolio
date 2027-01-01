@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
-import EnergyBall from './EnergyBall';
+import EnergyIntro from './EnergyIntro';
 import DomainAtmosphere from './DomainAtmosphere';
 import PuzzleCursor from './PuzzleCursor';
 import { profile } from './profile';
@@ -60,7 +60,6 @@ function App() {
   const [feed, setFeed] = useState('Loading');
   const [progress, setProgress] = useState(0);
   const [menu, setMenu] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [expandedDomain, setExpandedDomain] = useState(false);
   useEffect(() => {
     const escape = e => { if (e.key === 'Escape') setExpandedDomain(false); };
@@ -157,7 +156,13 @@ function App() {
   const matches = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
   return <div className={expandedDomain ? "app domain-active" : "app"} ref={root}>
     <PuzzleCursor enabled={cursorEnabled && !reduce}/>
+    <motion.div className="viewport-frame" aria-hidden="true"
+      initial={false} animate={{ opacity: reduce ? 0.45 : 0.65 + progress * 0.25 }}
+      transition={{ duration: 0.45 }}>
+      <i/><i/><i/><i/>
+    </motion.div>
     <div className="reading-progress" style={{ transform: 'scaleX(' + progress + ')' }} />
+    <EnergyIntro/>
     <header className="site-header">
       <a className="identity" href="#top" onClick={e => { e.preventDefault(); go('top'); }} aria-label="Vikas Dixit, home">
         <span className="logo-box"><Mark /></span><span className="identity-name">VIKAS DIXIT<small>PORTFOLIO / {new Date().getFullYear()}</small></span>
@@ -223,11 +228,6 @@ function App() {
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">02</span> PROFILE</div><h2>Behind the code<span className="accent">.</span></h2></div></div>
         <div className="about-grid reveal"><div className="about-panel"><div className="panel-label"><Icon name="code"/> ABOUT ME</div><p>{profile.intro}</p><div className="skill-tags">{profile.skills.map(s => <span key={s}>{s}</span>)}</div></div>
           <div className="about-panel education-panel"><div className="panel-label">◇ &nbsp; EDUCATION</div>{profile.education.map(e => <div key={e.title}><h3>{e.title}</h3><p>{e.organization}</p><span className="education-period">{e.period}</span></div>)}</div></div>
-      </section>
-      <section className="content-section ball-section">
-        <div className="section-top"><div><div className="eyebrow"><span className="section-index">LAB</span> INTERACTION</div><h2>Energy strike<span className="accent">.</span></h2></div>
-          <button className="button-secondary" aria-pressed={paused} onClick={()=>setPaused(v=>!v)}>{paused?'Resume motion':'Pause motion'}</button></div>
-        <div className="ball-lab"><EnergyBall paused={paused}/></div>
       </section>
       <section id="credentials" className="content-section credentials-section">
         <div className="section-top reveal"><div><div className="eyebrow"><span className="section-index">03</span> CREDENTIALS</div><h2>Learning record<span className="accent">.</span></h2></div></div>
