@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { validateAttachment, draftWithAI } from './studio-ai.js';
+import { createCertificateBlob } from './studio-publish.js';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { ownerSession, sameOrigin, csrfValid, loginOwner, logoutOwner, readJson, createOAuthState } from './owner-auth.js';
 
 const repo = 'dxt-vikas10/portfolio';
 const path = 'src/profile-data.json';
 const plans = new Map();
-export const studioToken = randomBytes(32).toString('hex');
 const gh = async (suffix, options = {}) => {
   if (!process.env.GITHUB_TOKEN) throw Error('Set GITHUB_TOKEN in your local .env first.');
   const res = await fetch('https://api.github.com/repos/' + repo + '/' + suffix, {
@@ -87,17 +88,41 @@ export async function studioRoute(req, res, url, json) {
   }
   if (req.method === 'GET' && url.pathname === '/api/studio/session') {
     if (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) json(res,403,{error:'Forbidden'});
-    else json(res,200,{token:studioToken, githubConfigured:!!process.env.GITHUB_TOKEN, linkedinConfigured:!!(await linkedToken()), aiConfigured:!!process.env.OPENAI_API_KEY});
+    else if (!ownerSession(req)) json(res,401,{error:'Owner login required'});
+    else json(res,200,{token:ownerSession(req).csrf, githubConfigured:!!process.env.GITHUB_TOKEN, linkedinConfigured:!!(await linkedToken()), aiConfigured:!!process.env.OPENAI_API_KEY});
     return true;
   }
-  if (req.method !== 'POST' || req.headers.origin !== 'http://' + host ||
-      req.headers['x-studio-token'] !== studioToken || !req.headers['content-type']?.startsWith('application/json')) {
+  if (req.method !== 'POST' || !sameOrigin(req) ||
+      !req.headers['content-type']?.startsWith('application/json')) {
     json(res,403,{error:'Local studio authorization required'}); return true;
   }
   try {
-    let body = '';
-    for await (const chunk of req) { body += chunk; if (body.length > 4300000) throw Error('Request too large.'); }
-    const input = JSON.parse(body);
+    if (url.pathname === '/api/studio/login') {
+      const input = await readJson(req, 2048);
+      const status = loginOwner(req, res, input.key);
+      json(res,status,{message:status === 200 ? 'Signed in' : status === 429 ? 'Too many attempts. Try again in a minute.' : 'Invalid owner key.'});
+      return true;
+    }
+    const session = ownerSession(req);
+    if (!csrfValid(req, session)) { json(res,403,{error:'Owner session required. Sign in again.'}); return true; }
+    const input = await readJson(req);
+    if (url.pathname === '/api/studio/logout') {
+      logoutOwner(req,res); json(res,200,{message:'Signed out'}); return true;
+    }
+    if (url.pathname === '/api/studio/linkedin-start') {
+      if (!process.env.LINKEDIN_CLIENT_ID || !process.env.LINKEDIN_CLIENT_SECRET)
+        throw Error('Configure LinkedIn credentials in your local .env first.');
+      const redirect = process.env.LINKEDIN_REDIRECT_URI || 'http://localhost:3001/auth/linkedin/callback';
+      const redirectUrl = new URL(redirect);
+      if (redirectUrl.protocol !== 'http:' || redirectUrl.host !== req.headers.host ||
+          redirectUrl.pathname !== '/auth/linkedin/callback' || redirectUrl.search || redirectUrl.hash)
+        throw Error('Open Studio using the same localhost address as LINKEDIN_REDIRECT_URI.');
+      const auth = new URL('https://www.linkedin.com/oauth/v2/authorization');
+      auth.search = new URLSearchParams({response_type:'code',client_id:process.env.LINKEDIN_CLIENT_ID,
+        redirect_uri:redirect,state:createOAuthState(session),
+        scope:process.env.LINKEDIN_SHARE_ENABLED === 'true' ? 'openid profile w_member_social' : 'openid profile'});
+      json(res,200,{url:auth.toString()}); return true;
+    }
     if (url.pathname === '/api/studio/ai-draft') {
       const message = String(input.message || '').trim().slice(0,4000);
       const file = validateAttachment(input.file);
@@ -138,10 +163,11 @@ export async function studioRoute(req, res, url, json) {
         const head = await gh('git/commits/' + ref.object.sha);
         const current = await gh('contents/' + path + '?ref=' + ref.object.sha);
         if (current.sha !== plan.sha) throw Error('Profile changed on GitHub. Create a fresh preview.');
+        const blobSha = await createCertificateBlob(gh, plan.file);
         const tree = await gh('git/trees', {method:'POST',body:JSON.stringify({
           base_tree:head.tree.sha, tree:[
             {path,mode:'100644',type:'blob',content:JSON.stringify(plan.data,null,2)+'\n'},
-            {path:plan.assetPath,mode:'100644',type:'blob',content:plan.file.base64,encoding:'base64'}
+            {path:plan.assetPath,mode:'100644',type:'blob',sha:blobSha}
           ]
         })});
         const commit = await gh('git/commits',{method:'POST',body:JSON.stringify({message:plan.summary,tree:tree.sha,parents:[ref.object.sha]})});

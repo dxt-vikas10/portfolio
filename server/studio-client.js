@@ -7,7 +7,32 @@ async function request(path, body) {
   if (!res.ok) throw Error(data.error || 'Request failed');
   return data;
 }
-request('/api/studio/session').then(s=>{token=s.token; el('ai-draft').disabled=!s.aiConfigured; el('ai-status').textContent=s.aiConfigured?'AI drafting enabled.':'Set OPENAI_API_KEY in your local .env to enable AI drafting.'; el('share').disabled=!s.linkedinConfigured; el('connect').hidden=s.linkedinConfigured; if (!s.githubConfigured) status('Configure GITHUB_TOKEN in local .env to preview and publish.');}).catch(e=>status(e.message));
+async function loadSession() {
+  try {
+    const s=await request('/api/studio/session');
+    token=s.token; el('login-panel').hidden=true; el('workspace').hidden=false;
+    el('ai-draft').disabled=!s.aiConfigured;
+    el('ai-status').textContent=s.aiConfigured?'AI drafting enabled.':'Set OPENAI_API_KEY in your local .env to enable AI drafting.';
+    el('share').disabled=!s.linkedinConfigured; el('connect').hidden=s.linkedinConfigured;
+    if (!s.githubConfigured) status('Configure GITHUB_TOKEN in local .env to preview and publish.');
+  } catch { token=''; el('login-panel').hidden=false; el('workspace').hidden=true; }
+}
+loadSession();
+el('login-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try {
+    await request('/api/studio/login',{key:el('owner-key').value});
+    el('owner-key').value=''; el('login-status').textContent=''; await loadSession();
+  } catch(error) { el('login-status').textContent=error.message; }
+});
+el('logout').addEventListener('click',async()=>{
+  try { await request('/api/studio/logout',{}); invalidate(); await loadSession(); }
+  catch(error) { status(error.message); }
+});
+el('connect').addEventListener('click',async()=>{
+  try { const result=await request('/api/studio/linkedin-start',{}); location.assign(result.url); }
+  catch(error) { status(error.message); }
+});
 document.querySelectorAll('[data-command]').forEach(b=>b.addEventListener('click',()=>{el('command').value=b.dataset.command; invalidate();}));
 function invalidate(){ plan=''; el('review').hidden=true; }
 el('command').addEventListener('input',invalidate);

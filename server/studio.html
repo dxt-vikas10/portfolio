@@ -1,5 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio Studio</title><link rel="stylesheet" href="/studio.css"></head>
 <body><main><p class="eyebrow">LOCAL OWNER WORKSPACE</p><h1>Portfolio Studio</h1><p>Ask the AI to prepare an update, or write a supported command yourself. Review every change before publishing.</p>
+<section id="login-panel"><h2>Owner sign in</h2>
+<p>Enter the owner key printed in your local server terminal or configured in STUDIO_OWNER_KEY.</p>
+<form id="login-form"><label for="owner-key">Owner key</label>
+<input id="owner-key" type="password" autocomplete="current-password" required maxlength="512">
+<button type="submit">Sign in</button></form><p id="login-status" role="status"></p></section>
+<div id="workspace" hidden><button id="logout">Sign out</button>
 <section><h2>AI assistant</h2>
 <label for="request">Describe your update in Hindi, Hinglish or English</label>
 <textarea id="request" rows="3" placeholder="Bhai ye certificate portfolio mein add kar do"></textarea>
@@ -14,6 +20,6 @@
 <button id="preview">Preview change</button><p id="status" role="status"></p>
 <section id="review" hidden><h2>Review</h2><p id="summary"></p><details><summary>Resulting profile data</summary><pre id="data"></pre></details>
 <button id="publish">Confirm and publish to GitHub</button>
-<label for="draft">LinkedIn post draft</label><textarea id="draft" rows="4"></textarea><button id="copy">Copy draft</button><button id="share" disabled>Publish LinkedIn post</button><a id="connect" href="/auth/linkedin" hidden>Connect LinkedIn</a>
+<label for="draft">LinkedIn post draft</label><textarea id="draft" rows="4"></textarea><button id="copy">Copy draft</button><button id="share" disabled>Publish LinkedIn post</button><button id="connect" hidden>Connect LinkedIn</button>
 <p>Review the draft before publishing a public post. Profile fields are edited on LinkedIn itself.</p><a href="https://www.linkedin.com/feed/" target="_blank" rel="noreferrer">Open LinkedIn ↗</a></section>
-<p><a href="/">Open portfolio preview ↗</a></p></main><script src="/studio.js"></script></body></html>
+<p><a href="/">Open portfolio preview ↗</a></p></div></main><script src="/studio.js"></script></body></html>

@@ -2,3 +2,6 @@
 
 .check { display:flex; align-items:center; gap:8px; letter-spacing:normal; }
 #attachment { max-width:100%; }
+
+#owner-key { display:block; width:100%; padding:12px; border:1px solid #403859; border-radius:8px; background:#151426; color:inherit; }
+[hidden] { display:none !important; }
