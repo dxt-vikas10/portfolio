@@ -31,7 +31,7 @@ export default function EnergyVideo({ ambient = false, paused = false, expanded 
     if (video.current) video.current.playbackRate = expanded ? 1.2 : 1;
   }, [expanded]);
   return <div className={ambient ? 'energy-video-ambient' : 'energy-video-stage' + (expanded ? ' expanded' : '')} aria-hidden="true">
-    <video ref={video} src={base + 'energy-atmosphere-loop.mp4'}
-      poster={base + 'energy-atmosphere-poster.jpg'} muted loop playsInline preload="metadata" />
+    <video ref={video} src={base + 'energy-atmosphere-v6.mp4'}
+      poster={base + 'energy-atmosphere-poster-v6.jpg'} muted loop playsInline preload="metadata" />
   </div>;
 }

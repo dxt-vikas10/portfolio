@@ -466,3 +466,11 @@ EOF
 .gaze-link-actions a:not(.button-secondary) { color:var(--cyan); text-decoration:underline; }
 .gaze-link-actions label { display:flex; align-items:center; gap:8px; font-size:13px; }
 .gaze-link-panel small { flex-basis:100%; color:var(--muted); }
+
+/* Keep the portrait render visible on narrow screens and expose playback
+   when mobile browsers require a gesture to start inline video. */
+.intro-play { position:absolute; z-index:3; bottom:10%; left:50%; transform:translateX(-50%);
+  padding:10px 16px; color:#fff; background:#21152fe8; border:1px solid #ae86dc; border-radius:8px; cursor:pointer; }
+@media(max-width:680px) {
+  .energy-intro .energy-video { object-fit:cover; object-position:center; }
+}
